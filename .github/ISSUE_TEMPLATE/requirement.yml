@@ -1,0 +1,29 @@
+name: Requirement
+description: An idea or change to turn into a spec with /spec
+title: "[Requirement] "
+labels: ["requirement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happens today, and why isn't it good enough?
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What should happen instead
+      description: Concrete examples help, such as "when I ..., it should ...".
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Devices, edge cases, links, screenshots, anything else.
+  - type: input
+    id: spec
+    attributes:
+      label: Spec
+      description: Filled in once /spec has written it, for example docs/specs/REQ-004-rotation-sensor.md

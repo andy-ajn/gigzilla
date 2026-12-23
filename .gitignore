@@ -1,0 +1,9 @@
+# Never commit real concert records. Test spreadsheets go in tests/fixtures and use made-up data.
+*.xlsx
+*.xls
+*.csv
+!tests/fixtures/**
+node_modules/
+dist/
+.env*
+*.local.json

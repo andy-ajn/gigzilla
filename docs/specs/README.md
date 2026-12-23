@@ -1,0 +1,13 @@
+# Specs
+
+One file per requirement, named `REQ-NNN-short-name.md`, written by `/spec` from the
+template in `.claude/factory/templates/spec.md`. Each spec's front matter holds its status:
+
+`draft` → `approved` → `in-build` → `built` → `verified` | `failed` → `released` (or `dropped`)
+
+Only the user approves a spec. Work in progress updates the spec on its `req/` branch, so
+this index on `main` can lag until the branch is merged; `/factory-status` checks both.
+
+| ID | Title | Status | Release |
+| --- | --- | --- | --- |
+| [REQ-001](REQ-001-add-edit-gigs.md) | Add and edit gigs in the app, with import, export and backup | approved | |
