@@ -87,7 +87,7 @@ export class Tx {
     return current.get(key) ? { rec: current.get(key), via: 'name' } : old.get(key) ? { rec: old.get(key), via: 'old' } : null;
   }
   create(store, name) {
-    const rec = { id: this.makeId(), name: text(name), oldNames: [], createdAt: this.now };
+    const rec = { id: this.makeId(), name: text(name), oldNames: [], ...(store === 'genres' ? { metal: false, starters: [] } : {}), createdAt: this.now };
     const ix = this.index?.[store];
     this.put(store, rec);
     if (ix) { ix.current.set(keyOf(rec.name), rec); this.index[store] = ix; }
@@ -396,7 +396,7 @@ export function addGenre(tx, name, metal = false) {
   if (tx.find('genres', name)?.via === 'name') throw new Refused('That genre is already on the list.');
   if (metal && metalCount(tx.state) >= MAX_METAL) throw new Refused(TOO_MANY_METAL);
   const g = tx.create('genres', name);
-  return tx.put('genres', { ...g, metal: !!metal, starters: [] }).id;
+  return tx.put('genres', { ...g, metal: !!metal }).id;
 }
 export function setGenre(tx, bandId, genreId) {
   const b = tx.get('bands', bandId);
