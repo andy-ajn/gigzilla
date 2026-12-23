@@ -31,6 +31,15 @@ test('req002_ac2_theSecondWindowDoesNotOverwriteFriendsSavedInTheFirst', async t
   const s = await saved(q); assert.equal(s.who[GIG.hall], 'Alex, Sam'); assert.deepEqual(s.friends, ['Alex', 'Sam']); assert.deepEqual(errors, []);
 });
 
+// Found in the first test round: the suggestions covered the Save gig button.
+test('req002_whoCameSuggestionsNeverCoverTheSaveButton', async t => {
+  const { p, errors } = await newApp(t); for (const n of ['Alana', 'Albie', 'Alma']) await B.addFriend(p, n);
+  await S.editGig(p, PICK.hall); await who(p).pressSequentially('al'); const list = p.locator('[data-field=friendTyped] .suggest'), save = button(p, 'Save gig'); await list.waitFor(); assert.equal(await list.locator('button').count(), 4);
+  await save.scrollIntoViewIfNeeded(); const a = await list.boundingBox(), b = await save.boundingBox(); assert.ok(a.y + a.height <= b.y, `the list ends at ${a.y + a.height} but the button starts at ${b.y}`);
+  // A slow press: the button must not move away between finger down and finger up.
+  await who(p).fill('Alma'); await list.waitFor(); await save.scrollIntoViewIfNeeded(); await save.click({ delay: 500 }); await button(p, 'Delete').waitFor(); assert.equal((await saved(p)).who[GIG.hall], 'Alma, Sam'); assert.deepEqual(errors, []);
+});
+
 test('req002_ac3_andOrLookupsOpenOnBandsThenShowTheGigs', async t => {
   const { p, errors } = await newApp(t); await go(p, '#/friends'); await p.getByRole('link', { name: 'Look up friends together' }).click(); for (const n of ['Alex', 'Sam']) await p.getByLabel(n, { exact: true }).check();
   await p.getByRole('heading', { name: 'Alex and Sam' }).waitFor(); assert.deepEqual(await rows(p), ['Night Ferry 1', 'Paper Lanterns 1', 'Tin Comets 1', 'Velvet Harbour 1']);

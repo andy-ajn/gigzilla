@@ -195,9 +195,10 @@ export function formKey(e) {
   hideSuggestions();
   const all = [...document.querySelectorAll('[data-form] input, [data-form] select')]; all[all.indexOf(e.target) + 1]?.focus();
 }
+// The friends list pushes Save gig down instead of covering it, so it stays put here: closing it would move the button mid-tap.
 export function formFocusOut(e) {
   const ul = e.target.dataset?.path && $('#s-' + e.target.dataset.path);
-  if (ul) setTimeout(() => { ul.hidden = true; }, 200);
+  if (ul && e.target.dataset.path !== 'friendTyped') setTimeout(() => { ul.hidden = true; }, 200);
 }
 export async function formClick(e) {
   if (!cur) return;
