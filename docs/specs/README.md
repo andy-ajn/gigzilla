@@ -10,4 +10,4 @@ this index on `main` can lag until the branch is merged; `/factory-status` check
 
 | ID | Title | Status | Release |
 | --- | --- | --- | --- |
-| [REQ-001](REQ-001-add-edit-gigs.md) | Add and edit gigs in the app, with import, export and backup | approved | |
+| [REQ-001](REQ-001-add-edit-gigs.md) | Add and edit gigs in the app, with import, export and backup | in-build | |

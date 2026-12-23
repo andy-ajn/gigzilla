@@ -1,7 +1,7 @@
 ---
 id: REQ-001
 title: Add and edit gigs in the app, with import, export and backup
-status: approved
+status: in-build
 created: 2026-12-23
 approved: 2026-12-23
 release:

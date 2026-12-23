@@ -1,0 +1,473 @@
+// The records and the rules for changing them. No screen or storage code here.
+//
+// A Tx is a set of changes worked out in memory. Nothing in the app's state changes until the
+// storage layer has saved the whole Tx, so every change either happens completely or not at all.
+import { keyOf, text, UNKNOWN_VENUE, newId, isSimilar, daysBetween, hash, todayIso } from './names.js';
+
+export const RECORDS = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities', 'shirts'];
+export const NAMED = ['bands', 'venues', 'festivals', 'cities'];
+export const KEEP_DELETED_DAYS = 30;
+
+export const newMeta = () => ({ rev: 0, changes: { gigs: [], other: false, since: null }, lastBackup: null, snoozeUntil: null });
+
+export function emptyState() {
+  const s = { meta: newMeta(), reports: [] };
+  for (const r of RECORDS) s[r] = new Map();
+  return s;
+}
+
+const rowCache = new WeakMap(); // see rowsOf
+
+export class Tx {
+  constructor(state, { now = new Date().toISOString(), today = todayIso(), makeId = newId, fresh = false } = {}) {
+    this.base = state;
+    this.fresh = fresh;                 // true: start from nothing, and wipe what was there
+    this.now = now; this.today = today; this.makeId = makeId;
+    const from = fresh ? emptyState() : state;
+    this.state = { meta: structuredClone(state.meta), reports: state.reports };
+    for (const r of RECORDS) this.state[r] = new Map(from[r]);
+    this.dirty = {};                    // store -> Set of ids
+    for (const r of RECORDS) this.dirty[r] = new Set();
+    this.touched = new Set();           // gig ids changed, for the backup reminder
+    this.otherChange = false;
+    this.draftsToDelete = [];
+    this.index = null;
+    let seq = 0;
+    for (const s of this.state.sets.values()) if (s.seq > seq) seq = s.seq;
+    this.seq = seq;
+  }
+  get(store, id) { return id == null ? undefined : this.state[store].get(id); }
+  put(store, rec) {
+    const old = this.state[store].get(rec.id);
+    if (old && JSON.stringify(old) === JSON.stringify(rec)) return rec;
+    this.state[store].set(rec.id, rec);
+    this.dirty[store].add(rec.id);
+    if (store === 'gigs') this.touched.add(rec.id);
+    if (store === 'sets') { this.touched.add(rec.gigId); if (this.bySet) this.bySet = null; }
+    if (store === 'shirts') this.otherChange = true;
+    if (this.index) this.index[store] = null;
+    rowCache.delete(this.state);
+    return rec;
+  }
+  remove(store, id) {
+    if (!this.state[store].delete(id)) return;
+    this.dirty[store].add(id);
+    if (store === 'sets') this.bySet = null;
+    if (this.index) this.index[store] = null;
+    rowCache.delete(this.state);
+  }
+  setsOf(gigId) {
+    if (!this.bySet) {
+      this.bySet = new Map();
+      for (const s of this.state.sets.values()) {
+        if (!this.bySet.has(s.gigId)) this.bySet.set(s.gigId, []);
+        this.bySet.get(s.gigId).push(s);
+      }
+    }
+    return this.bySet.get(gigId) || [];
+  }
+  liveSetsOf(gigId) { return this.setsOf(gigId).filter(s => !s.deletedAt); }
+
+  // Finds a record by name: today's names first, then names it used to have.
+  find(store, name) {
+    const key = keyOf(text(name));
+    if (!this.index) this.index = {};
+    if (!this.index[store]) this.index[store] = buildNameIndex(this.state[store]);
+    const { current, old } = this.index[store];
+    return current.get(key) ? { rec: current.get(key), via: 'name' } : old.get(key) ? { rec: old.get(key), via: 'old' } : null;
+  }
+  create(store, name) {
+    const rec = { id: this.makeId(), name: text(name), oldNames: [], createdAt: this.now };
+    const ix = this.index?.[store];
+    this.put(store, rec);
+    if (ix) { ix.current.set(keyOf(rec.name), rec); this.index[store] = ix; }
+    return rec;
+  }
+  resolve(store, name) { return text(name) ? (this.find(store, name)?.rec || this.create(store, name)).id : null; }
+  addSeq() { return ++this.seq; }
+
+  // Adds this Tx's changes to the "since last backup" tally. Called once, just before saving.
+  finish() {
+    const gigs = [...this.touched].filter(Boolean);
+    if (gigs.length || this.otherChange) {
+      const c = this.state.meta.changes;
+      c.gigs = [...new Set([...c.gigs, ...gigs])];
+      c.other = c.other || this.otherChange;
+      c.since = c.since || this.today;
+    }
+    return this;
+  }
+}
+
+function buildNameIndex(map) {
+  const current = new Map(), old = new Map();
+  for (const r of map.values()) {
+    const k = keyOf(r.name);
+    if (!current.has(k)) current.set(k, r);
+    for (const o of r.oldNames || []) if (!old.has(keyOf(o))) old.set(keyOf(o), r);
+  }
+  return { current, old };
+}
+
+// ---------- reading ----------
+export const cityIdOf = (gig, set) => 'cityId' in set ? set.cityId : gig.cityId ?? null;
+export const typeOf = (gig, set) => 'type' in set ? set.type : gig.type || '';
+export const venueIdOf = (gig, set) => gig.festivalId ? set.venueId : gig.venueId;
+const isGone = r => !r || r.deletedAt;
+
+export function toRow(state, gig, set) {
+  const name = (store, id) => state[store].get(id)?.name || '';
+  const venueId = venueIdOf(gig, set), cityId = cityIdOf(gig, set);
+  return {
+    setId: set.id, gigId: gig.id, seq: set.seq, date: gig.date,
+    bandId: set.bandId, band: name('bands', set.bandId),
+    venueId, venue: name('venues', venueId),
+    festivalId: gig.festivalId || null, festival: name('festivals', gig.festivalId),
+    cityId, city: name('cities', cityId), type: typeOf(gig, set),
+    headliner: !!set.headliner, intl: !!set.intl, shirt: set.shirt || '', notes: set.notes || ''
+  };
+}
+
+// One flat row per set, like the spreadsheet, in date order. Cached per state, because states never change in place.
+export function rowsOf(state) {
+  if (rowCache.has(state)) return rowCache.get(state);
+  const rows = [];
+  for (const set of state.sets.values()) {
+    const gig = state.gigs.get(set.gigId);
+    if (!isGone(set) && !isGone(gig)) rows.push(toRow(state, gig, set));
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
+  rowCache.set(state, rows);
+  return rows;
+}
+
+export const shirtsOf = state => [...state.shirts.values()].filter(s => !s.deletedAt)
+  .map(s => ({ id: s.id, festivalId: s.festivalId, festival: state.festivals.get(s.festivalId)?.name || '', year: s.year, type: s.type, description: s.description, seq: s.seq }))
+  .sort((a, b) => a.seq - b.seq);
+
+const FIELD_OF = { bands: 'bandId', venues: 'venueId', festivals: 'festivalId', cities: 'cityId' };
+export const liveGigCount = state => new Set(rowsOf(state).map(r => r.gigId)).size;
+export const gigsUsing = (state, store, id) => new Set(rowsOf(state).filter(r => r[FIELD_OF[store]] === id).map(r => r.gigId));
+
+// Names in use, for suggestions and look-alike checks, most used first.
+export function usedNames(state, store) {
+  const f = FIELD_OF[store], count = new Map();
+  for (const r of rowsOf(state)) if (r[f]) count.set(r[f], (count.get(r[f]) || 0) + 1);
+  if (store === 'festivals') for (const s of shirtsOf(state)) if (!count.has(s.festivalId)) count.set(s.festivalId, 0);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([id]) => state[store].get(id)).filter(Boolean);
+}
+export function usedTypes(state) {
+  const count = new Map();
+  for (const r of rowsOf(state)) if (r.type) count.set(r.type, (count.get(r.type) || 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+}
+export function suggest(names, typed, limit = 6) {
+  const t = text(typed); if (!t) return [];
+  const k = keyOf(t), low = t.toLowerCase();
+  const starts = [], has = [];
+  for (const n of names) {
+    const nk = keyOf(n);
+    if (nk.startsWith(k)) starts.push(n);
+    else if (nk.includes(k) || n.toLowerCase().includes(low)) has.push(n);
+  }
+  return [...starts, ...has].slice(0, limit);
+}
+
+// What a typed name means: blank, existing, old (a name something used to have), similar, or new.
+export function checkName(state, store, name, exceptId) {
+  const t = text(name);
+  if (!t) return { status: 'blank' };
+  const tx = state instanceof Tx ? state : new Tx(state);
+  const hit = tx.find(store, t);
+  if (hit && hit.rec.id !== exceptId) {
+    if (hit.via === 'name') return { status: 'existing', matches: [hit.rec] };
+    return { status: 'old', matches: [hit.rec] };
+  }
+  if (hit) return { status: 'same', matches: [hit.rec] };
+  const matches = usedNames(tx.state, store).filter(r => r.id !== exceptId && r.name !== UNKNOWN_VENUE && isSimilar(r.name, t)).slice(0, 3);
+  return matches.length ? { status: 'similar', matches } : { status: 'new' };
+}
+
+export function canonicalType(state, type) {
+  const t = text(type); if (!t) return '';
+  return usedTypes(state).find(x => keyOf(x) === keyOf(t)) || t;
+}
+export const venueName = v => /^\?*$/.test(text(v)) ? UNKNOWN_VENUE : text(v);
+
+// "International" starts as it was for that band last time.
+export function lastIntl(state, bandId) {
+  return rowsOf(state).filter(r => r.bandId === bandId).at(-1)?.intl || false;
+}
+
+// ---------- adding and editing a gig ----------
+// A name field on a form is { t: what is typed, o: the name it started with, id: the record it started with }.
+export const nameField = (state, store, id) => { const n = state[store].get(id)?.name || ''; return { t: n, o: n, id: id || null }; };
+const blankName = () => ({ t: '', o: '', id: null });
+export const newBand = (first = false) => ({ setId: null, name: blankName(), stage: blankName(), headliner: first, intl: false, shirt: '', notes: '' });
+export const newGigForm = () => ({ gigId: null, date: '', where: 'venue', venue: blankName(), festival: blankName(), city: blankName(), type: '', bands: [newBand(true)], removed: [] });
+
+export function gigForm(state, gigId) {
+  const gig = state.gigs.get(gigId);
+  if (isGone(gig)) return null;
+  const unknownAsBlank = id => gig.festivalId && state.venues.get(id)?.name === UNKNOWN_VENUE ? { t: '', o: '', id } : nameField(state, 'venues', id);
+  return {
+    gigId, date: gig.date, where: gig.festivalId ? 'festival' : 'venue',
+    venue: nameField(state, 'venues', gig.venueId), festival: nameField(state, 'festivals', gig.festivalId),
+    city: nameField(state, 'cities', gig.cityId), type: gig.type || '',
+    bands: [...state.sets.values()].filter(s => s.gigId === gigId && !s.deletedAt).sort((a, b) => a.seq - b.seq).map(s => ({
+      setId: s.id, name: nameField(state, 'bands', s.bandId), stage: gig.festivalId ? unknownAsBlank(s.venueId) : blankName(),
+      headliner: !!s.headliner, intl: !!s.intl, shirt: s.shirt || '', notes: s.notes || '',
+      ...('cityId' in s ? { ownCity: nameField(state, 'cities', s.cityId) } : {}), ...('type' in s ? { ownType: s.type } : {})
+    })),
+    removed: []
+  };
+}
+
+// A code that changes when a gig is changed, by this window or another. Renames elsewhere don't count.
+export function gigFingerprint(state, gigId) {
+  const gig = state.gigs.get(gigId);
+  if (isGone(gig)) return 'gone';
+  const sets = [...state.sets.values()].filter(s => s.gigId === gigId && !s.deletedAt).sort((a, b) => a.seq - b.seq)
+    .map(s => [s.id, s.bandId, s.venueId || 0, !!s.headliner, !!s.intl, s.shirt || '', s.notes || '', 'cityId' in s ? s.cityId : 0, 'type' in s ? s.type : 0]);
+  return JSON.stringify([gig.date, gig.venueId || 0, gig.festivalId || 0, gig.cityId || 0, gig.type || '', sets]);
+}
+
+const typedBands = form => form.bands.filter(b => b.setId || text(b.name.t) || text(b.notes) || text(b.stage.t));
+
+export function gigProblems(form) {
+  const out = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) out.push({ field: 'date', message: 'Add a date.' });
+  else if (form.date < '1900') out.push({ field: 'date', message: 'Check the date: the year looks wrong.' });
+  if (form.where === 'venue' && !text(form.venue.t)) out.push({ field: 'venue', message: 'Add a venue or a festival.' });
+  if (form.where === 'festival' && !text(form.festival.t)) out.push({ field: 'festival', message: 'Add a festival or a venue.' });
+  const bands = typedBands(form);
+  if (!bands.length) out.push({ field: 'band-0', message: 'Add at least one band.' });
+  else form.bands.forEach((b, i) => { if (bands.includes(b) && !text(b.name.t)) out.push({ field: `band-${i}`, message: `Band ${i + 1} needs a name.` }); });
+  return out;
+}
+
+const unchangedName = f => f.id && text(f.t) === f.o;
+
+// Every name on the form that needs a question first. choices: { "bands:key": recordId | "new" }.
+export function nameQuestions(state, form, choices = {}) {
+  const out = [], seen = new Set(), tx = new Tx(state);
+  const ask = (store, f) => {
+    if (!f || unchangedName(f) || !text(f.t)) return;
+    const key = `${store}:${keyOf(text(f.t))}`;
+    if (seen.has(key) || choices[key]) return;
+    seen.add(key);
+    const c = checkName(tx, store, f.t);
+    if (c.status === 'old' || c.status === 'similar') out.push({ key, store, typed: text(f.t), ...c });
+  };
+  if (form.where === 'venue') ask('venues', form.venue); else ask('festivals', form.festival);
+  ask('cities', form.city);
+  for (const b of typedBands(form)) { ask('bands', b.name); if (form.where === 'festival') ask('venues', b.stage); ask('cities', b.ownCity); }
+  return out;
+}
+
+export function repeatedBands(form) {
+  const seen = new Set(), out = new Set();
+  for (const b of typedBands(form)) { const k = keyOf(text(b.name.t)); if (seen.has(k)) out.add(text(b.name.t)); seen.add(k); }
+  return [...out];
+}
+
+export function saveGig(tx, form, choices = {}) {
+  const pick = (store, f) => {
+    const t = text(f?.t);
+    if (f && unchangedName(f) && tx.get(store, f.id)) return f.id;
+    if (!t) return null;
+    const c = choices[`${store}:${keyOf(t)}`];
+    if (c && c !== 'new' && tx.get(store, c)) return c;
+    const hit = tx.find(store, t);
+    return hit && (hit.via === 'name' || c !== 'new') ? hit.rec.id : tx.create(store, t).id;
+  };
+  const old = form.gigId && tx.get('gigs', form.gigId), isNew = isGone(old);
+  const gig = isNew ? { id: tx.makeId(), createdAt: tx.now } : { ...old };
+  const fest = form.where === 'festival';
+  gig.date = form.date;
+  gig.festivalId = fest ? pick('festivals', form.festival) : null;
+  gig.venueId = fest ? null : tx.resolve('venues', venueName(form.venue.t)) && pick('venues', { ...form.venue, t: venueName(form.venue.t) });
+  gig.cityId = pick('cities', form.city);
+  gig.type = canonicalType(tx.base, form.type);
+  gig.updatedAt = tx.now;
+  tx.put('gigs', gig);
+  for (const b of typedBands(form)) {
+    const was = !isNew && b.setId && tx.get('sets', b.setId);
+    const set = was ? { ...was } : { id: tx.makeId(), seq: tx.addSeq(), origins: [], createdAt: tx.now };
+    delete set.deletedAt;
+    Object.assign(set, { gigId: gig.id, bandId: pick('bands', b.name), headliner: !!b.headliner, intl: !!b.intl, shirt: text(b.shirt).toUpperCase(), notes: text(b.notes) });
+    if (fest) set.venueId = b.stage.id && unchangedName(b.stage) ? pick('venues', b.stage) : text(b.stage.t) ? pick('venues', b.stage) : tx.resolve('venues', UNKNOWN_VENUE);
+    else delete set.venueId;
+    delete set.cityId; delete set.type;
+    if (b.ownCity) { const c = pick('cities', b.ownCity); if (c !== gig.cityId) set.cityId = c; }
+    if (b.ownType != null) { const t = canonicalType(tx.base, b.ownType); if (t !== gig.type) set.type = t; }
+    const same = was && JSON.stringify({ ...set, updatedAt: 0 }) === JSON.stringify({ ...was, updatedAt: 0 });
+    if (!same) tx.put('sets', { ...set, updatedAt: tx.now });
+  }
+  if (!isNew) for (const id of form.removed || []) if (tx.get('sets', id)) deleteSet(tx, id);
+  return gig.id;
+}
+
+// ---------- names: rename everywhere, and joining ----------
+export function renameRecord(tx, store, id, newName) {
+  const rec = tx.get(store, id), name = text(newName);
+  const target = tx.find(store, name);
+  if (target && target.via === 'name' && target.rec.id !== id) return joinRecords(tx, store, id, target.rec.id);
+  if (rec.name === name) return id;
+  const oldNames = [...(rec.oldNames || []), rec.name].filter((n, i, a) => keyOf(n) !== keyOf(name) && a.findIndex(x => keyOf(x) === keyOf(n)) === i);
+  for (const g of gigsUsing(tx.state, store, id)) tx.touched.add(g);
+  tx.otherChange = true;
+  tx.put(store, { ...rec, name, oldNames, updatedAt: tx.now });
+  return id;
+}
+
+export function joinRecords(tx, store, fromId, intoId) {
+  const from = tx.get(store, fromId), into = tx.get(store, intoId);
+  for (const g of [...tx.state.gigs.values()]) {
+    if (store === 'venues' && g.venueId === fromId) tx.put('gigs', { ...g, venueId: intoId, updatedAt: tx.now });
+    if (store === 'festivals' && g.festivalId === fromId) tx.put('gigs', { ...g, festivalId: intoId, updatedAt: tx.now });
+    if (store === 'cities' && g.cityId === fromId) tx.put('gigs', { ...g, cityId: intoId, updatedAt: tx.now });
+  }
+  for (const s of [...tx.state.sets.values()]) {
+    let n = s;
+    if (store === 'bands' && s.bandId === fromId) n = { ...s, bandId: intoId, updatedAt: tx.now };
+    if (store === 'venues' && s.venueId === fromId) n = { ...s, venueId: intoId, updatedAt: tx.now };
+    if (store === 'cities' && s.cityId === fromId) n = { ...s, cityId: intoId, updatedAt: tx.now };
+    if (store === 'cities' && 'cityId' in n && n.cityId === tx.get('gigs', n.gigId)?.cityId) { n = { ...n }; delete n.cityId; }
+    if (n !== s) tx.put('sets', n);
+  }
+  if (store === 'festivals') for (const s of [...tx.state.shirts.values()]) if (s.festivalId === fromId) tx.put('shirts', { ...s, festivalId: intoId, updatedAt: tx.now });
+  const names = [...(into.oldNames || []), from.name, ...(from.oldNames || [])]
+    .filter((n, i, a) => keyOf(n) !== keyOf(into.name) && a.findIndex(x => keyOf(x) === keyOf(n)) === i);
+  tx.remove(store, fromId);
+  tx.put(store, { ...into, oldNames: names, updatedAt: tx.now });
+  return intoId;
+}
+
+// ---------- city and type, which belong to the gig but can differ for one band ----------
+// wanted: Map of set id -> { cityId?, type? }. The gig takes the commonest value; other bands keep their own.
+export function setCityAndType(tx, gigId, wanted) {
+  const gig = tx.get('gigs', gigId), sets = tx.setsOf(gigId).filter(s => !s.purged);
+  const now = new Map(sets.map(s => [s.id, { cityId: cityIdOf(gig, s), type: typeOf(gig, s), ...wanted.get(s.id) }]));
+  const common = f => {
+    const n = new Map(), live = sets.filter(s => !s.deletedAt).sort((a, b) => a.seq - b.seq);
+    for (const s of live.length ? live : sets) { const v = now.get(s.id)[f]; n.set(v, (n.get(v) || 0) + 1); }
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  const cityId = common('cityId') ?? null, type = common('type') ?? '';
+  if (cityId !== (gig.cityId ?? null) || type !== (gig.type || '')) tx.put('gigs', { ...gig, cityId, type, updatedAt: tx.now });
+  for (const s of sets) {
+    const n = { ...s }, w = now.get(s.id);
+    delete n.cityId; delete n.type;
+    if (w.cityId !== cityId) n.cityId = w.cityId;
+    if (w.type !== type) n.type = w.type;
+    if (n.cityId !== s.cityId || n.type !== s.type || 'cityId' in n !== 'cityId' in s || 'type' in n !== 'type' in s) tx.put('sets', { ...n, updatedAt: tx.now });
+  }
+}
+
+// ---------- deleting, restoring and forgetting ----------
+export function deleteGig(tx, id) {
+  const g = tx.get('gigs', id);
+  if (!isGone(g)) tx.put('gigs', { ...g, deletedAt: tx.now, updatedAt: tx.now });
+}
+export function deleteSet(tx, id) {
+  const s = tx.get('sets', id);
+  if (isGone(s)) return;
+  if (tx.liveSetsOf(s.gigId).length === 1) return deleteGig(tx, s.gigId); // the only band: the gig goes too
+  tx.put('sets', { ...s, deletedAt: tx.now, updatedAt: tx.now });
+}
+// Removes several sets. If a gig loses all of its bands, the whole gig is deleted, so restoring brings it all back.
+export function deleteSets(tx, ids) {
+  const byGig = new Map();
+  for (const id of ids) { const s = tx.get('sets', id); if (!isGone(s)) byGig.set(s.gigId, [...(byGig.get(s.gigId) || []), id]); }
+  for (const [gigId, list] of byGig) {
+    if (tx.liveSetsOf(gigId).every(s => list.includes(s.id))) deleteGig(tx, gigId);
+    else for (const id of list) deleteSet(tx, id);
+  }
+}
+export function deleteShirt(tx, id) {
+  const s = tx.get('shirts', id);
+  if (!isGone(s)) tx.put('shirts', { ...s, deletedAt: tx.now, updatedAt: tx.now });
+}
+export function restore(tx, store, id) {
+  const r = tx.get(store, id);
+  if (!r || !r.deletedAt || r.purged) return false;
+  if (store === 'sets' && isGone(tx.get('gigs', r.gigId))) return false;
+  const n = { ...r, updatedAt: tx.now }; delete n.deletedAt;
+  tx.put(store, n);
+  return true;
+}
+
+export function recentlyDeleted(state, today) {
+  const out = [];
+  const left = r => Math.max(0, KEEP_DELETED_DAYS - daysBetween(localDay(r.deletedAt), today));
+  for (const g of state.gigs.values()) if (g.deletedAt && !g.purged) {
+    const sets = [...state.sets.values()].filter(s => s.gigId === g.id && !s.deletedAt);
+    out.push({ store: 'gigs', id: g.id, deletedAt: g.deletedAt, left: left(g), date: g.date, rows: sets.map(s => toRow(state, g, s)) });
+  }
+  for (const s of state.sets.values()) if (s.deletedAt && !s.purged) {
+    const g = state.gigs.get(s.gigId);
+    if (!isGone(g)) out.push({ store: 'sets', id: s.id, deletedAt: s.deletedAt, left: left(s), date: g.date, rows: [toRow(state, g, s)] });
+  }
+  for (const s of state.shirts.values()) if (s.deletedAt && !s.purged)
+    out.push({ store: 'shirts', id: s.id, deletedAt: s.deletedAt, left: left(s), shirt: { ...s, festival: state.festivals.get(s.festivalId)?.name || '' } });
+  return out.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+}
+const localDay = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// How a spreadsheet row is recognised later, even after the set has been edited or deleted here.
+export const originKey = v => [v.date, keyOf(v.band), keyOf(v.venue), v.festival ? keyOf(v.festival) : ''].join('|');
+export const shirtKey = v => ['shirt', keyOf(v.festival), v.year, keyOf(v.type || ' '), keyOf(v.description || ' ')].join('|');
+
+// After 30 days the details of deleted items go. A marker with no names in it stays, so an import doesn't bring them back.
+export function purge(tx) {
+  const old = r => r.deletedAt && !r.purged && daysBetween(localDay(r.deletedAt), tx.today) >= KEEP_DELETED_DAYS;
+  const mark = (list, key) => [...new Set([...(list || []), ...(key ? [key] : [])].map(o => o.startsWith('#') ? o : hash(o)))];
+  let n = 0;
+  const strip = (g, s) => {
+    tx.put('sets', { id: s.id, gigId: s.gigId, purged: true, deletedAt: s.deletedAt || g.deletedAt, origins: mark(s.origins, originKey(toRow(tx.state, g, s))) });
+    n++;
+  };
+  for (const s of [...tx.state.sets.values()]) { const g = tx.get('gigs', s.gigId); if (g && !g.purged && !s.purged && (old(s) || old(g))) strip(g, s); }
+  for (const g of [...tx.state.gigs.values()]) if (old(g)) { tx.put('gigs', { id: g.id, purged: true, deletedAt: g.deletedAt }); n++; }
+  for (const s of [...tx.state.shirts.values()]) if (old(s)) {
+    tx.put('shirts', { id: s.id, purged: true, deletedAt: s.deletedAt, origins: mark(s.origins, shirtKey({ ...s, festival: tx.get('festivals', s.festivalId)?.name || '' })) });
+    n++;
+  }
+  if (n) {
+    // Names that only the forgotten items used go as well.
+    const used = new Set();
+    for (const g of tx.state.gigs.values()) { used.add(g.venueId); used.add(g.festivalId); used.add(g.cityId); }
+    for (const s of tx.state.sets.values()) { used.add(s.bandId); used.add(s.venueId); used.add(s.cityId); }
+    for (const s of tx.state.shirts.values()) used.add(s.festivalId);
+    for (const store of NAMED) for (const id of [...tx.state[store].keys()]) if (!used.has(id)) tx.remove(store, id);
+  }
+  tx.touched.clear(); tx.otherChange = false; // tidying up is not a change to back up
+  return n;
+}
+
+// ---------- festival T-shirts ----------
+export const shirtForm = (state, id) => {
+  const s = id && state.shirts.get(id);
+  if (id && isGone(s)) return null;
+  return { shirtId: id || null, festival: nameField(state, 'festivals', s?.festivalId), year: s?.year || '', type: s?.type || '', description: s?.description || '' };
+};
+export function shirtProblems(form) {
+  const out = [];
+  if (!text(form.festival.t)) out.push({ field: 'festival', message: 'Add a festival.' });
+  if (!/^(19|20)\d\d$/.test(text(form.year))) out.push({ field: 'year', message: 'Add a year, such as 2020.' });
+  return out;
+}
+export function saveShirt(tx, form, choices = {}) {
+  const old = form.shirtId && tx.get('shirts', form.shirtId);
+  const s = isGone(old) ? { id: tx.makeId(), seq: nextShirtSeq(tx), origins: [], createdAt: tx.now } : { ...old };
+  const t = text(form.festival.t), c = choices[`festivals:${keyOf(t)}`], hit = tx.find('festivals', t);
+  s.festivalId = unchangedName(form.festival) && tx.get('festivals', form.festival.id) ? form.festival.id
+    : c && c !== 'new' && tx.get('festivals', c) ? c
+    : hit && (hit.via === 'name' || c !== 'new') ? hit.rec.id : tx.create('festivals', t).id;
+  Object.assign(s, { year: text(form.year), type: text(form.type), description: text(form.description), updatedAt: tx.now });
+  tx.put('shirts', s);
+  return s.id;
+}
+export const nextShirtSeq = tx => Math.max(0, ...[...tx.state.shirts.values()].map(s => s.seq || 0)) + 1;
+export const shirtFingerprint = (state, id) => { const s = state.shirts.get(id); return isGone(s) ? 'gone' : JSON.stringify([s.festivalId, s.year, s.type, s.description]); };
