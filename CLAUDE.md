@@ -34,8 +34,8 @@ Agents use these exact commands. Keep them current.
 ## Release
 
 - Version lives in: `package.json` (the build copies it into the app)
-- Published to: GitHub Pages, planned address https://andy-ajn.github.io/gigzilla/ (not set up yet)
-- CI workflows:
+- Published to: GitHub Pages at https://andy-ajn.github.io/gigzilla/, from `dist/`, on every push to `main`. Needs Settings > Pages > Source set to "GitHub Actions" once
+- CI workflows: `.github/workflows/pages.yml` (unit tests and build on every pull request; also publishes from `main`). The browser tests are run by hand
 
 ## App-specific rules
 
