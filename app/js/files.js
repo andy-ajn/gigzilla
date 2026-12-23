@@ -71,11 +71,14 @@ export const importPending = () => !!pending;
 export const cancelImport = () => { pending = null; };
 
 const NOT_XLSX = 'This isn\'t a spreadsheet I can read. Use an .xlsx file saved from Excel, Google Sheets or this app.';
+const UNREADABLE = 'The phone couldn\'t open this file. If it is in OneDrive or Google Drive, download it to the phone first, then choose the downloaded copy.';
 async function readSheets(file) {
-  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  let bytes;
+  try { bytes = await file.arrayBuffer(); } catch { throw new FileProblem(UNREADABLE); }
+  const head = new Uint8Array(bytes.slice(0, 4));
   if (head[0] !== 0x50 || head[1] !== 0x4B) throw new FileProblem(NOT_XLSX);        // every .xlsx starts with "PK"
   let sheets;
-  try { sheets = await readXlsxFile(file); } catch { throw new FileProblem(NOT_XLSX); }
+  try { sheets = await readXlsxFile(new Blob([bytes])); } catch { throw new FileProblem(NOT_XLSX); }
   if (sheets.length && !sheets[0].data) sheets = [{ sheet: 'Data', data: sheets }];
   return sheets;
 }
@@ -111,7 +114,7 @@ export function importPage() {
       <label class="tick"><input type="radio" name="like-${i}" data-like="${i}" value="" ${s.use ? '' : 'checked'}><span>Keep ${esc(s.name)} as a separate name</span></label>
       <label class="tick"><input type="radio" name="like-${i}" data-like="${i}" value="1" ${s.use ? 'checked' : ''}><span>Use ${esc(s.match)}</span></label></fieldset>`).join('')}</section>` : ''}
     <section><h2>Details</h2>${c.new > 20 ? fold(`New (${num(c.new)})`, `<ul class="plain">${p.news.map(x => `<li>${rowLine(x.v)}<small>Row ${x.row}</small></li>`).join('')}</ul>`) : reportView(p, ['news'])}${reportView(p, ['newNames', 'fills', 'newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'here'])}</section>
-    <div class="pair ends"><button class="button primary" data-confirm-import ${hasWork(p) ? '' : 'disabled'}>${confirmLabel(p, has)}</button><button class="button" data-cancel-import>Cancel</button></div>
+    <div class="pair ends sticky"><button class="button primary" data-confirm-import ${hasWork(p) ? '' : 'disabled'}>${confirmLabel(p, has)}</button><button class="button" data-cancel-import>Cancel</button></div>
     ${hasWork(p) ? '' : '<p class="note">There is nothing to bring in from this file.</p>'}`;
 }
 const confirmLabel = (p, has) => !has ? 'Import' : p.fresh ? 'Replace everything' : 'Update from the spreadsheet';
