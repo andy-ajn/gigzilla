@@ -1,7 +1,7 @@
 ---
 id: REQ-002
 title: Friends at gigs, and a genre for each band
-status: approved
+status: in-build
 created: 2026-12-23
 approved: 2026-12-23
 release:

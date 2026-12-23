@@ -124,7 +124,7 @@ test('backup round trip, damage, and newer versions', async () => {
   assert.equal(r.gigCount, 6); assert.equal(r.theme, 'light');
   for (const x of M.RECORDS) assert.deepEqual([...r.state[x].values()], [...s[x].values()]);
   await assert.rejects(readBackup(b.slice(0, 900)), /damaged/); await assert.rejects(readBackup(b.replace('Great', 'Grate')), /damaged/);
-  await assert.rejects(readBackup(b.replace('"version":1', '"version":2')), /newer version/); await assert.rejects(readBackup('hello'), /isn't a backup/);
+  await assert.rejects(readBackup(b.replace('"version":2', '"version":3')), /newer version/); await assert.rejects(readBackup('hello'), /isn't a backup/);
 });
 test('backup reminder', () => {
   const m = { ...M.newMeta(), lastBackup: { at: '2026-12-23T01:00:00Z' } }, ch = n => ({ ...m, changes: { gigs: Array.from({ length: n }, (_, i) => `g${i}`), other: false, since: TODAY } });
