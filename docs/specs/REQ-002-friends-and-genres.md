@@ -1,9 +1,9 @@
 ---
 id: REQ-002
 title: Friends at gigs, and a genre for each band
-status: draft
+status: approved
 created: 2026-12-23
-approved:
+approved: 2026-12-23
 release:
 issue:
 ---
@@ -198,3 +198,4 @@ None.
 
 - 2026-12-23: Drafted.
 - 2026-12-23: Andy's changes: "Industrial metal" became "Other metal", and looking up a friend opens on band names, not dates.
+- 2026-12-23: Approved by Andy.
