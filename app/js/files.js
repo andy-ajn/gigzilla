@@ -2,7 +2,8 @@
 import { app, change, saveTx, notSaved, protectStorage } from './app.js';
 import * as store from './store.js';
 import { APP_NAME, FILE_NAME } from './config.js';
-import { Tx, RECORDS, rowsOf, liveGigCount } from './core/model.js';
+import { Tx, RECORDS, rowsOf, liveGigCount, liveFriends } from './core/model.js';
+import { startingGenres } from './core/genres.js';
 import { newId, isoDay, todayIso, fmt } from './core/names.js';
 import { parseSheets, FileProblem } from './core/importfile.js';
 import { planImport, applyPlan, planCounts, hasWork, makesChanges } from './core/plan.js';
@@ -11,6 +12,7 @@ import { makeBackup, readBackup, BackupProblem } from './core/backup.js';
 import { backedUp } from './core/reminder.js';
 import { gigCount, pastRows } from './core/views.js';
 import { esc, num, plural, ask, tell, toast, hideToast, tiles, fold, link } from './ui.js';
+import { resetLookup } from './lookup.js';
 import { reportView, itemTitle, changeLine, makeReport, shownValue, rowLine } from './reports.js';
 
 const redraw = () => dispatchEvent(new Event('gigs:redraw'));
@@ -98,7 +100,7 @@ export function importPage() {
   const box = i => `<label class="tick change"><input type="checkbox" data-item="${i.id}" ${i.apply ? 'checked' : ''}><span><b>${itemTitle(i)}</b>${i.changes.map(x => `<small>${changeLine(x)}</small>`).join('')}${itemNote(i)}</span></label>`;
   return `<h1>Import preview</h1><p class="note">${esc(pending.fileName)}. Nothing has changed yet.</p>
     ${has ? `<div class="toggle" role="group" aria-label="What to do">${[[false, 'Update'], [true, 'Replace everything']].map(([v, t]) => `<button type="button" data-fresh="${v}" aria-pressed="${p.fresh === v}">${t}</button>`).join('')}</div>
-      <p class="note">${p.fresh ? 'Removes everything in the app, then imports this file.' : p.isExport ? 'Adds new rows, and brings back the edits you tick below.' : 'Adds new rows. Nothing already in the app is changed or deleted.'}</p>` : ''}
+      <p class="note">${p.fresh ? 'Removes everything in the app, then imports this file.' : p.isExport ? 'Adds new rows, and brings back the edits you tick below.' : 'Adds new rows. Nothing already in the app is changed or deleted, but a new row can fill in a blank genre or blank friends.'}</p>` : ''}
     ${tiles([[c.new, 'new'], [c.here, 'already here'], [c.changed, 'changed'], [c.removed, 'removed'], [c.skipped, 'skipped'], [c.merged, 'merged'],
       ...(c.deleted ? [[c.deleted, 'deleted here']] : []), ...(c.clashes ? [[c.clashes, 'to decide']] : []), ...(c.newShirts ? [[c.newShirts, c.newShirts === 1 ? 'new festival T-shirt' : 'new festival T-shirts']] : [])])}
     ${p.warnings.map(w => `<p class="warn" role="alert">${esc(w)}</p>`).join('')}
@@ -108,7 +110,7 @@ export function importPage() {
     ${p.similar.length ? `<section><h2>Did you mean…? (${p.similar.length})</h2>${p.similar.map((s, i) => `<fieldset class="clash"><legend>“${esc(s.name)}” looks like ${esc(s.match)}</legend>
       <label class="tick"><input type="radio" name="like-${i}" data-like="${i}" value="" ${s.use ? '' : 'checked'}><span>Keep ${esc(s.name)} as a separate name</span></label>
       <label class="tick"><input type="radio" name="like-${i}" data-like="${i}" value="1" ${s.use ? 'checked' : ''}><span>Use ${esc(s.match)}</span></label></fieldset>`).join('')}</section>` : ''}
-    <section><h2>Details</h2>${c.new > 20 ? fold(`New (${num(c.new)})`, `<ul class="plain">${p.news.map(x => `<li>${rowLine(x.v)}<small>Row ${x.row}</small></li>`).join('')}</ul>`) : reportView(p, ['news'])}${reportView(p, ['newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'here'])}</section>
+    <section><h2>Details</h2>${c.new > 20 ? fold(`New (${num(c.new)})`, `<ul class="plain">${p.news.map(x => `<li>${rowLine(x.v)}<small>Row ${x.row}</small></li>`).join('')}</ul>`) : reportView(p, ['news'])}${reportView(p, ['newNames', 'fills', 'newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'here'])}</section>
     <div class="pair ends"><button class="button primary" data-confirm-import ${hasWork(p) ? '' : 'disabled'}>${confirmLabel(p, has)}</button><button class="button" data-cancel-import>Cancel</button></div>
     ${hasWork(p) ? '' : '<p class="note">There is nothing to bring in from this file.</p>'}`;
 }
@@ -117,6 +119,9 @@ function itemNote(i) {
   const n = [];
   if (i.kind === 'rename') n.push(`Covers ${plural(i.gigs, 'gig')}.${i.join ? ` ${i.join} is already in the app, so the two become one. This can't be undone, except by restoring a backup.` : ''}`);
   if (i.kind === 'move') n.push(i.whole ? 'The whole gig moves.' : `Only ${i.bands.join(', ')} moves, so this becomes a separate gig.`);
+  if (i.kind === 'genre') n.push(`Changes this band at every gig: ${plural(i.gigs, 'gig')}.`);
+  if (i.kind === 'friends') n.push(i.where.band ? 'Changes the friends on this separate gig.' : 'Changes the friends for the whole gig: 1 gig.');
+  if (i.genre) n.push(`Also gives ${i.changes[0].to} the genre ${i.genre}.`);
   return n.map(t => `<small>${esc(t)}</small>`).join('');
 }
 const clash = i => {
@@ -163,6 +168,7 @@ async function confirmImport(p) {
     const tx = applyPlan(app.state, plan), id = newId(), at = new Date().toISOString();
     tx.state.reports = [makeReport(plan, { id, fileName: p.fileName, at }), ...app.state.reports].slice(0, 10);
     await saveTx(tx);
+    if (plan.fresh) resetLookup();
     pending = null; protectStorage();
     toast(plan.fresh || !has ? `Imported ${plural(plan.news.length, 'set')}` : 'Updated from the spreadsheet');
     location.replace(has ? link('report', id) : '#/home');
@@ -173,27 +179,31 @@ async function confirmImport(p) {
 }
 
 // ---------- restore ----------
+// Anything of Andy's own: gigs, T-shirts, friends, or a genre list that is no longer the starting one.
+const genreNames = genres => [...genres].map(g => `${g.name}${g.metal}`).sort().join('|');
+const holdsAnything = s => s.gigs.size > 0 || s.shirts.size > 0 || s.friends.size > 0 || genreNames(s.genres.values()) !== genreNames(startingGenres(''));
 export async function openRestore(file) {
   let b;
   try { b = await readBackup(await file.text()); } catch (e) {
     if (!(e instanceof BackupProblem)) console.error(e);
     return tell('That backup can\'t be restored', `<p>${esc(e instanceof BackupProblem ? e.message : 'The file couldn\'t be read.')}</p><p>Your records are unchanged.</p>`);
   }
-  const when = fmt(isoDay(new Date(b.created))), has = [...app.state.gigs.values()].length > 0 || app.state.shirts.size > 0;
-  const changed = [...app.state.gigs.values(), ...app.state.sets.values()].map(r => r.updatedAt || r.deletedAt || '').reduce((a, b) => a > b ? a : b, '');
-  const about = `<table class="compare"><tr><th></th><th>Backup</th><th>This app now</th></tr><tr><th>Date</th><td>${when}</td><td>${changed ? `${fmt(isoDay(new Date(changed)))}<small>last changed</small>` : 'Empty'}</td></tr><tr><th>Gigs</th><td>${num(b.gigCount)}</td><td>${num(liveGigCount(app.state))}</td></tr></table>`;
+  const when = fmt(isoDay(new Date(b.created))), has = holdsAnything(app.state);
+  const changed = ['gigs', 'sets', 'bands', 'friends', 'genres'].flatMap(s => [...app.state[s].values()]).map(r => r.updatedAt || r.deletedAt || '').reduce((a, b) => a > b ? a : b, '');
+  const about = `<table class="compare"><tr><th></th><th>Backup</th><th>This app now</th></tr><tr><th>Date</th><td>${when}</td><td>${changed ? `${fmt(isoDay(new Date(changed)))}<small>last changed</small>` : 'Empty'}</td></tr><tr><th>Gigs</th><td>${num(b.gigCount)}</td><td>${num(liveGigCount(app.state))}</td></tr>${[['Friends', s => liveFriends(s).length], ['Genres on the list', s => s.genres.size], ['Bands with a genre', s => [...s.bands.values()].filter(x => x.genreId).length]]
+    .map(([t, n]) => `<tr><th>${t}</th><td>${num(n(b.state))}</td><td>${num(n(app.state))}</td></tr>`).join('')}</table>`;
   const ok = has ? await offerBackup('Restore this backup?', `${about}<p>Everything in the app now will be replaced by the backup.</p>`, 'Restore the backup', 'Restore without a backup', true)
     : await ask('Restore this backup?', `<p>Made on ${when}, with ${plural(b.gigCount, 'gig')}.</p>`, [{ label: 'Restore', value: true, primary: true }, { label: 'Cancel', value: null }]);
   if (!ok) return;
   try {
     for (let tries = 0; ; tries++) {
-      const tx = new Tx(app.state, { fresh: true });
+      const tx = new Tx(app.state, { fresh: 'bare' });          // the backup brings its own genre list
       for (const r of RECORDS) for (const x of b.state[r].values()) tx.put(r, x);
-      tx.touched.clear(); tx.otherChange = false;                  // it matches the backup, so there is nothing new to back up
+      tx.touched.clear(); tx.regenred.clear(); tx.otherChange = false;                  // it matches the backup, so there is nothing new to back up
       tx.state.meta = b.state.meta; tx.state.reports = b.state.reports;
       try { await saveTx(tx); break; } catch (e) { if (!(e instanceof store.Stale) || tries > 3) throw e; app.state = await store.load(); }
     }
-    Theme.set(b.theme); protectStorage();
+    resetLookup(); Theme.set(b.theme); protectStorage();
     toast(`Restored ${plural(b.gigCount, 'gig')}`);
     if (location.hash === '#/home') redraw(); else location.hash = '#/home';
   } catch (e) { await notSaved(e, 'The backup', saveBackup); }
@@ -201,6 +211,6 @@ export async function openRestore(file) {
 
 export async function eraseEverything() {
   if (!await offerBackup('Erase everything?', `<p><b>${losing(app.state)}</b> and everything else in ${APP_NAME} will be removed from this device. Files you have saved are not affected.</p>`, 'Erase everything', 'Erase without a backup', true)) return;
-  try { await store.eraseAll(app.state.meta.rev); app.state = await store.load(); app.drafts = []; } catch (e) { return notSaved(e, 'The change'); }
+  try { await store.eraseAll(app.state.meta.rev); app.state = await store.load(); app.drafts = []; resetLookup(); } catch (e) { return notSaved(e, 'The change'); }
   toast('Everything was erased'); location.hash = '#/home';
 }

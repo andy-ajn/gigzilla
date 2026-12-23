@@ -6,7 +6,8 @@ import { ask, esc } from './ui.js';
 
 export const app = { state: emptyState(), drafts: [], ready: false, persisted: null };
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`${PREFIX}-changes`) : null;
-export const announce = () => channel?.postMessage('changed');
+// what: "changed" for the records, or "lookup" for genre suggestions ("lookup-running" while they come in).
+export const announce = (what = 'changed') => channel?.postMessage(what);
 export const onOtherWindow = fn => { if (channel) channel.onmessage = fn; };
 
 export async function reload() { app.state = await store.load(); app.drafts = await store.loadDrafts(); }

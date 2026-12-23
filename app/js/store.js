@@ -1,11 +1,16 @@
 // Saving and loading. Everything lives in one browser database on this phone.
 import { RECORDS, emptyState, newMeta } from './core/model.js';
+import { startingGenres } from './core/genres.js';
 import { PREFIX } from './config.js';
 
-export const DB_NAME = PREFIX, DB_VERSION = 1;
-const ALL = [...RECORDS, 'meta', 'drafts'];
+export const DB_NAME = PREFIX, DB_VERSION = 2;
+const V1 = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities', 'shirts', 'meta', 'drafts'];
+// "lookup" holds genre suggestions that haven't been accepted. Like drafts, saving one doesn't count as a change to the records.
+const ALL = [...RECORDS, 'meta', 'drafts', 'lookup'];
+const addStartingGenres = tx => { for (const g of startingGenres(new Date().toISOString())) tx.objectStore('genres').put(g); };
 
 export class StorageFull extends Error { constructor() { super('Not saved: this phone\'s storage is full.'); } }
+export class UpdateFailed extends Error { constructor(e) { super(`Updating your records to the new version didn't finish${friendly(e) instanceof StorageFull ? ', because this phone\'s storage is full' : ''}. Nothing was changed: everything you saved is still here, as it was before the update.`); } }
 export class Stale extends Error {}    // another window saved something first
 
 let dbPromise = null;
@@ -15,11 +20,17 @@ export const whenOutdated = fn => { onOutdated = fn; };
 function open() {
   dbPromise ||= new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    // Later versions add steps here. They must keep opening data made by version 1.
+    let updating = false, failed = null;
+    // Later versions add steps here. They must keep opening data made by every earlier version.
+    // All the steps are one transaction: if any part fails, the browser puts everything back as it was.
     req.onupgradeneeded = e => {
-      if (e.oldVersion < 1) for (const s of ALL) req.result.createObjectStore(s, s === 'meta' ? undefined : { keyPath: s === 'drafts' ? 'key' : 'id' });
+      updating = e.oldVersion > 0;
+      try {
+        if (e.oldVersion < 1) for (const s of V1) req.result.createObjectStore(s, s === 'meta' ? undefined : { keyPath: s === 'drafts' ? 'key' : 'id' });
+        if (e.oldVersion < 2) { for (const s of ['friends', 'genres', 'lookup']) req.result.createObjectStore(s, { keyPath: 'id' }); addStartingGenres(req.transaction); }
+      } catch (x) { failed = x; req.transaction.abort(); }
     };
-    req.onerror = () => { dbPromise = null; reject(friendly(req.error)); };
+    req.onerror = () => { dbPromise = null; const e = failed || req.error; if (updating) console.error(e); reject(updating ? new UpdateFailed(e) : friendly(e)); };
     req.onsuccess = () => {
       const db = req.result;
       db.onversionchange = () => { db.close(); dbPromise = null; onOutdated(); };
@@ -66,6 +77,7 @@ export function commit(t, { dropDrafts = [] } = {}) {
     check.onsuccess = () => {
       try {
         if ((check.result?.rev || 0) !== t.base.meta.rev) return fail(new Stale());
+        if (t.fresh) tx.objectStore('lookup').clear();
         for (const r of RECORDS) {
           const s = tx.objectStore(r);
           if (t.fresh) s.clear();
@@ -86,5 +98,10 @@ export const currentRev = () => run(['meta'], 'readonly', tx => { const r = tx.o
 export const saveDraft = d => run(['drafts'], 'readwrite', tx => { tx.objectStore('drafts').put(d); });
 export const dropDraft = key => run(['drafts'], 'readwrite', tx => { tx.objectStore('drafts').delete(key); });
 export const loadDrafts = () => run(['drafts'], 'readonly', tx => { const r = tx.objectStore('drafts').getAll(); return () => r.result; });
+// Genre suggestions waiting to be reviewed, one record for each band.
+export const loadLookup = () => run(['lookup'], 'readonly', tx => { const r = tx.objectStore('lookup').getAll(); return () => r.result; });
+export const saveLookup = (put, remove = []) => run(['lookup'], 'readwrite', tx => { const s = tx.objectStore('lookup'); for (const x of put) s.put(x); for (const id of remove) s.delete(id); });
+// Saves an answer, unless the band has left the list meanwhile (the app was erased or replaced in another window).
+export const updateLookup = (id, fn) => run(['lookup'], 'readwrite', tx => { const s = tx.objectStore('lookup'), r = s.get(id); let out = null; r.onsuccess = () => { if (r.result) { out = fn(r.result); s.put(out); } }; return () => out; });
 // Empties this app's own database. Never touches anything belonging to Gig Log. The revision moves on so other windows notice.
-export const eraseAll = rev => run(ALL, 'readwrite', tx => { for (const s of ALL) tx.objectStore(s).clear(); tx.objectStore('meta').put({ ...newMeta(), rev: rev + 1, records: rev + 1 }, 'app'); });
+export const eraseAll = rev => run(ALL, 'readwrite', tx => { for (const s of ALL) tx.objectStore(s).clear(); addStartingGenres(tx); tx.objectStore('meta').put({ ...newMeta(), rev: rev + 1, records: rev + 1 }, 'app'); });

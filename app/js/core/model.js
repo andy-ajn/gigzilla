@@ -3,16 +3,23 @@
 // A Tx is a set of changes worked out in memory. Nothing in the app's state changes until the
 // storage layer has saved the whole Tx, so every change either happens completely or not at all.
 import { keyOf, text, UNKNOWN_VENUE, newId, isSimilar, daysBetween, hash, todayIso } from './names.js';
+import { startingGenres, sortGenres, MAX_METAL } from './genres.js';
 
-export const RECORDS = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities', 'shirts'];
+export const RECORDS = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities', 'shirts', 'friends', 'genres'];
 export const NAMED = ['bands', 'venues', 'festivals', 'cities'];
 export const KEEP_DELETED_DAYS = 30;
 
-export const newMeta = () => ({ rev: 0, records: 0, changes: { gigs: [], other: false, since: null }, lastBackup: null, snoozeUntil: null });
+export const newMeta = () => ({ rev: 0, records: 0, changes: { gigs: [], bands: [], other: false, since: null }, lastBackup: null, snoozeUntil: null });
 
 export function emptyState() {
   const s = { meta: newMeta(), reports: [] };
   for (const r of RECORDS) s[r] = new Map();
+  return s;
+}
+// What a new app holds: nothing, except the starting genre list.
+export function newState(now = new Date().toISOString()) {
+  const s = emptyState();
+  for (const g of startingGenres(now)) s.genres.set(g.id, g);
   return s;
 }
 
@@ -21,14 +28,15 @@ const rowCache = new WeakMap(); // see rowsOf
 export class Tx {
   constructor(state, { now = new Date().toISOString(), today = todayIso(), makeId = newId, fresh = false } = {}) {
     this.base = state;
-    this.fresh = fresh;                 // true: start from nothing, and wipe what was there
+    this.fresh = !!fresh;               // true: start as a new app, and wipe what was there. 'bare': not even the starting genres
     this.now = now; this.today = today; this.makeId = makeId;
-    const from = fresh ? emptyState() : state;
+    const from = fresh === 'bare' ? emptyState() : fresh ? newState(now) : state;
     this.state = { meta: structuredClone(state.meta), reports: state.reports };
     for (const r of RECORDS) this.state[r] = new Map(from[r]);
     this.dirty = {};                    // store -> Set of ids
-    for (const r of RECORDS) this.dirty[r] = new Set();
+    for (const r of RECORDS) this.dirty[r] = new Set(fresh ? from[r].keys() : []);
     this.touched = new Set();           // gig ids changed, for the backup reminder
+    this.regenred = new Set();          // band ids whose genre changed, also for the reminder
     this.otherChange = false;
     this.draftsToDelete = [];
     this.index = null;
@@ -44,13 +52,15 @@ export class Tx {
     this.dirty[store].add(rec.id);
     if (store === 'gigs') this.touched.add(rec.id);
     if (store === 'sets') { this.touched.add(rec.gigId); if (this.bySet) this.bySet = null; }
-    if (store === 'shirts') this.otherChange = true;
+    if (store === 'bands' && (old?.genreId || null) !== (rec.genreId || null)) this.regenred.add(rec.id);
+    if (store === 'shirts' || store === 'friends' || store === 'genres') this.otherChange = true;
     if (this.index) this.index[store] = null;
     rowCache.delete(this.state);
     return rec;
   }
   remove(store, id) {
     if (!this.state[store].delete(id)) return;
+    if (store === 'friends' || store === 'genres') this.otherChange = true;
     this.dirty[store].add(id);
     if (store === 'sets') this.bySet = null;
     if (this.index) this.index[store] = null;
@@ -77,7 +87,7 @@ export class Tx {
     return current.get(key) ? { rec: current.get(key), via: 'name' } : old.get(key) ? { rec: old.get(key), via: 'old' } : null;
   }
   create(store, name) {
-    const rec = { id: this.makeId(), name: text(name), oldNames: [], createdAt: this.now };
+    const rec = { id: this.makeId(), name: text(name), oldNames: [], ...(store === 'genres' ? { metal: false, starters: [] } : {}), createdAt: this.now };
     const ix = this.index?.[store];
     this.put(store, rec);
     if (ix) { ix.current.set(keyOf(rec.name), rec); this.index[store] = ix; }
@@ -88,10 +98,11 @@ export class Tx {
 
   // Adds this Tx's changes to the "since last backup" tally. Called once, just before saving.
   finish() {
-    const gigs = [...this.touched].filter(Boolean);
-    if (gigs.length || this.otherChange) {
+    const gigs = [...this.touched].filter(Boolean), bands = [...this.regenred];
+    if (gigs.length || bands.length || this.otherChange) {
       const c = this.state.meta.changes;
       c.gigs = [...new Set([...c.gigs, ...gigs])];
+      c.bands = [...new Set([...(c.bands || []), ...bands])];
       c.other = c.other || this.otherChange;
       c.since = c.since || this.today;
     }
@@ -102,6 +113,7 @@ export class Tx {
 function buildNameIndex(map) {
   const current = new Map(), old = new Map();
   for (const r of map.values()) {
+    if (r.deletedAt) continue;           // a deleted friend is found by deletedFriend() instead
     const k = keyOf(r.name);
     if (!current.has(k)) current.set(k, r);
     for (const o of r.oldNames || []) if (!old.has(keyOf(o))) old.set(keyOf(o), r);
@@ -115,26 +127,32 @@ export const typeOf = (gig, set) => 'type' in set ? set.type : gig.type || '';
 export const venueIdOf = (gig, set) => gig.festivalId ? set.venueId : gig.venueId;
 const isGone = r => !r || r.deletedAt;
 
-export function toRow(state, gig, set) {
+// The friends at a gig, A to Z. Links to friends in Recently deleted stay on the gig but aren't shown.
+export const friendsOf = (state, gig) => (gig.friendIds || []).map(id => state.friends.get(id)).filter(f => !isGone(f)).sort((a, b) => a.name.localeCompare(b.name));
+
+export function toRow(state, gig, set, friends = friendsOf(state, gig)) {
   const name = (store, id) => state[store].get(id)?.name || '';
-  const venueId = venueIdOf(gig, set), cityId = cityIdOf(gig, set);
+  const venueId = venueIdOf(gig, set), cityId = cityIdOf(gig, set), genre = state.genres.get(state.bands.get(set.bandId)?.genreId);
   return {
     setId: set.id, gigId: gig.id, seq: set.seq, date: gig.date,
     bandId: set.bandId, band: name('bands', set.bandId),
     venueId, venue: name('venues', venueId),
     festivalId: gig.festivalId || null, festival: name('festivals', gig.festivalId),
     cityId, city: name('cities', cityId), type: typeOf(gig, set),
-    headliner: !!set.headliner, intl: !!set.intl, shirt: set.shirt || '', notes: set.notes || ''
+    headliner: !!set.headliner, intl: !!set.intl, shirt: set.shirt || '', notes: set.notes || '',
+    genreId: genre?.id || null, genre: genre?.name || '', metal: !!genre?.metal, friendIds: friends.map(f => f.id), friends: friends.map(f => f.name)
   };
 }
 
 // One flat row per set, like the spreadsheet, in date order. Cached per state, because states never change in place.
 export function rowsOf(state) {
   if (rowCache.has(state)) return rowCache.get(state);
-  const rows = [];
+  const rows = [], who = new Map();
   for (const set of state.sets.values()) {
     const gig = state.gigs.get(set.gigId);
-    if (!isGone(set) && !isGone(gig)) rows.push(toRow(state, gig, set));
+    if (isGone(set) || isGone(gig)) continue;
+    if (!who.has(gig.id)) who.set(gig.id, friendsOf(state, gig));
+    rows.push(toRow(state, gig, set, who.get(gig.id)));
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
   rowCache.set(state, rows);
@@ -147,10 +165,23 @@ export const shirtsOf = state => [...state.shirts.values()].filter(s => !s.delet
 
 const FIELD_OF = { bands: 'bandId', venues: 'venueId', festivals: 'festivalId', cities: 'cityId' };
 export const liveGigCount = state => new Set(rowsOf(state).map(r => r.gigId)).size;
-export const gigsUsing = (state, store, id) => new Set(rowsOf(state).filter(r => r[FIELD_OF[store]] === id).map(r => r.gigId));
+const uses = (store, id) => store === 'friends' ? r => r.friendIds.includes(id) : store === 'genres' ? r => r.genreId === id : r => r[FIELD_OF[store]] === id;
+export const gigsUsing = (state, store, id) => new Set(rowsOf(state).filter(uses(store, id)).map(r => r.gigId));
+export const bandsWithGenre = (state, id) => [...state.bands.values()].filter(b => b.genreId === id);
+
+export const liveFriends = state => [...state.friends.values()].filter(f => !f.deletedAt);
+export const deletedFriend = (state, name) => [...state.friends.values()].find(f => f.deletedAt && keyOf(f.name) === keyOf(text(name)));
+export const genreList = state => sortGenres(state.genres.values());
 
 // Names in use, for suggestions and look-alike checks, most used first.
+// Friends and genres are kept lists, so all of them are offered, used or not.
 export function usedNames(state, store) {
+  if (store === 'genres') return genreList(state);
+  if (store === 'friends') {
+    const n = new Map(liveFriends(state).map(f => [f.id, 0]));
+    for (const g of state.gigs.values()) if (!isGone(g)) for (const id of g.friendIds || []) if (n.has(id)) n.set(id, n.get(id) + 1);
+    return liveFriends(state).sort((a, b) => n.get(b.id) - n.get(a.id) || a.name.localeCompare(b.name));
+  }
   const f = FIELD_OF[store], count = new Map();
   for (const r of rowsOf(state)) if (r[f]) count.set(r[f], (count.get(r[f]) || 0) + 1);
   if (store === 'festivals') for (const s of shirtsOf(state)) if (!count.has(s.festivalId)) count.set(s.festivalId, 0);
@@ -173,12 +204,13 @@ export function suggest(names, typed, limit = 6) {
   return [...starts, ...has].slice(0, limit);
 }
 
-// What a typed name means: blank, existing, old (a name something used to have), similar, or new.
+// What a typed name means: blank, existing, deleted (a friend in Recently deleted), old (a name something used to have), similar, or new.
 export function checkName(state, store, name, exceptId) {
   const t = text(name);
   if (!t) return { status: 'blank' };
   const tx = state instanceof Tx ? state : new Tx(state);
-  const hit = tx.find(store, t);
+  const hit = tx.find(store, t), gone = store === 'friends' && hit?.via !== 'name' && deletedFriend(tx.state, t);
+  if (gone && gone.id !== exceptId) return { status: 'deleted', matches: [gone] };
   if (hit && hit.rec.id !== exceptId) {
     if (hit.via === 'name') return { status: 'existing', matches: [hit.rec] };
     return { status: 'old', matches: [hit.rec] };
@@ -204,7 +236,14 @@ export function lastIntl(state, bandId) {
 export const nameField = (state, store, id) => { const n = state[store].get(id)?.name || ''; return { t: n, o: n, id: id || null }; };
 const blankName = () => ({ t: '', o: '', id: null });
 export const newBand = (first = false) => ({ setId: null, name: blankName(), stage: blankName(), headliner: first, intl: false, shirt: '', notes: '' });
-export const newGigForm = () => ({ gigId: null, date: '', where: 'venue', venue: blankName(), festival: blankName(), city: blankName(), type: '', bands: [newBand(true)], removed: [] });
+export const newGigForm = () => ({ gigId: null, date: '', where: 'venue', venue: blankName(), festival: blankName(), city: blankName(), type: '', bands: [newBand(true)], removed: [], friends: [], friendTyped: '' });
+// A friend on the form: { id: their record, or null if new, t: name, restore: true to bring them back from Recently deleted }.
+const friendChips = (state, gig) => friendsOf(state, gig).map(f => ({ id: f.id, t: f.name }));
+// Unfinished entries from before friends existed have no friends on the form. They start with the gig's own.
+export function withFriends(state, form) {
+  const gig = form.gigId && state.gigs.get(form.gigId);
+  return form.friends ? form : { ...form, friends: isGone(gig) ? [] : friendChips(state, gig), friendTyped: '' };
+}
 
 export function gigForm(state, gigId) {
   const gig = state.gigs.get(gigId);
@@ -219,7 +258,7 @@ export function gigForm(state, gigId) {
       headliner: !!s.headliner, intl: !!s.intl, shirt: s.shirt || '', notes: s.notes || '',
       ...('cityId' in s ? { ownCity: nameField(state, 'cities', s.cityId) } : {}), ...('type' in s ? { ownType: s.type } : {})
     })),
-    removed: []
+    removed: [], friends: friendChips(state, gig), friendTyped: ''
   };
 }
 
@@ -229,7 +268,9 @@ export function gigFingerprint(state, gigId) {
   if (isGone(gig)) return 'gone';
   const sets = [...state.sets.values()].filter(s => s.gigId === gigId && !s.deletedAt).sort((a, b) => a.seq - b.seq)
     .map(s => [s.id, s.bandId, s.venueId || 0, !!s.headliner, !!s.intl, s.shirt || '', s.notes || '', 'cityId' in s ? s.cityId : 0, 'type' in s ? s.type : 0]);
-  return JSON.stringify([gig.date, gig.venueId || 0, gig.festivalId || 0, gig.cityId || 0, gig.type || '', sets]);
+  // Friends are only added when there are some, so the code for a gig without any is the same as before friends existed.
+  // Links to deleted friends count, so deleting a friend elsewhere isn't mistaken for a change to the gig.
+  return JSON.stringify([gig.date, gig.venueId || 0, gig.festivalId || 0, gig.cityId || 0, gig.type || '', sets, ...(gig.friendIds?.length ? [[...gig.friendIds].sort()] : [])]);
 }
 
 const typedBands = form => form.bands.filter(b => b.setId || text(b.name.t) || text(b.notes) || text(b.stage.t));
@@ -289,6 +330,10 @@ export function saveGig(tx, form, choices = {}) {
   gig.venueId = fest ? null : pick('venues', { ...form.venue, t: venueName(form.venue.t) });
   gig.cityId = pick('cities', form.city);
   gig.type = canonicalType(tx.base, form.type);
+  if (form.friends) {
+    const hidden = (gig.friendIds || []).filter(id => tx.get('friends', id)?.deletedAt);     // a deleted friend may be restored later
+    setFriends(gig, [...form.friends.map(f => friendFor(tx, f)), ...hidden]);
+  }
   gig.updatedAt = tx.now;
   tx.put('gigs', gig);
   for (const b of typedBands(form)) {
@@ -308,6 +353,80 @@ export function saveGig(tx, form, choices = {}) {
   return gig.id;
 }
 
+// ---------- friends ----------
+// The gig keeps no list at all when nobody is on it, as before friends existed.
+function setFriends(gig, ids) {
+  const list = [...new Set(ids.filter(Boolean))];
+  if (list.length) gig.friendIds = list; else delete gig.friendIds;
+  return gig;
+}
+export const friendProblem = name => !text(name) ? 'Type a name.' : String(name).includes(',') ? 'Add one friend at a time. Names can\'t contain commas.' : '';
+// The record for a friend that was typed or picked, made or restored if need be. There are never two friends with the same name.
+export function friendFor(tx, { id = null, t, restore: bringBack = false, isNew = false }) {
+  const rec = tx.get('friends', id);
+  if (rec) { if (rec.deletedAt && bringBack) restore(tx, 'friends', id); return id; }
+  const hit = tx.find('friends', t);
+  if (hit && (hit.via === 'name' || !isNew)) return hit.rec.id;
+  const gone = deletedFriend(tx.state, t);
+  if (gone) { restore(tx, 'friends', gone.id); return gone.id; }
+  return tx.create('friends', t).id;
+}
+export function setGigFriends(tx, gigId, ids) {
+  const g = tx.get('gigs', gigId);
+  if (isGone(g)) return;
+  const hidden = (g.friendIds || []).filter(id => tx.get('friends', id)?.deletedAt), n = setFriends({ ...g }, [...ids, ...hidden]);
+  if (JSON.stringify([...(n.friendIds || [])].sort()) !== JSON.stringify([...(g.friendIds || [])].sort())) tx.put('gigs', { ...n, updatedAt: tx.now });
+}
+export function addFriendToGigs(tx, friendId, gigIds) {
+  if (isGone(tx.get('friends', friendId))) return 0;
+  let n = 0;
+  for (const id of gigIds) { const g = tx.get('gigs', id); if (!isGone(g) && !(g.friendIds || []).includes(friendId)) { setGigFriends(tx, id, [...(g.friendIds || []), friendId]); n++; } }
+  return n;
+}
+export function deleteFriend(tx, id) {
+  const f = tx.get('friends', id);
+  if (!isGone(f)) tx.put('friends', { ...f, deletedAt: tx.now, updatedAt: tx.now });
+}
+
+// ---------- genres ----------
+export class Refused extends Error {}   // a rule says no; the message says why
+export const metalCount = state => [...state.genres.values()].filter(g => g.metal).length;
+export const TOO_MANY_METAL = `The list can hold up to ${MAX_METAL} metal genres. Join or delete one first.`;
+export function addGenre(tx, name, metal = false) {
+  if (tx.find('genres', name)?.via === 'name') throw new Refused('That genre is already on the list.');
+  if (metal && metalCount(tx.state) >= MAX_METAL) throw new Refused(TOO_MANY_METAL);
+  const g = tx.create('genres', name);
+  return tx.put('genres', { ...g, metal: !!metal }).id;
+}
+export function setGenre(tx, bandId, genreId) {
+  const b = tx.get('bands', bandId);
+  if (!b || (b.genreId || null) === (genreId || null)) return;
+  const n = { ...b, updatedAt: tx.now };
+  if (genreId && tx.get('genres', genreId)) n.genreId = genreId; else delete n.genreId;
+  tx.put('bands', n);
+}
+export function deleteGenre(tx, id, moveTo = null) {
+  for (const b of bandsWithGenre(tx.state, id)) setGenre(tx, b.id, moveTo === id ? null : moveTo);
+  tx.remove('genres', id);
+}
+// Saves reviewed suggestions. picks: [{ bandId, name, genreId or null to skip }]. A band that was renamed or given a genre since is left alone.
+export function acceptGenres(tx, picks) {
+  let n = 0;
+  for (const p of picks) {
+    const b = tx.get('bands', p.bandId);
+    if (!b || b.genreId || b.genreReviewed || b.name !== p.name || (p.genreId && !tx.get('genres', p.genreId))) continue;
+    setGenre(tx, b.id, p.genreId);
+    tx.put('bands', { ...tx.get('bands', b.id), genreReviewed: true, updatedAt: tx.now });
+    tx.otherChange = true; n++;
+  }
+  return n;
+}
+// Bands to look up: seen or upcoming, with no genre, and not already reviewed.
+export function bandsToLookUp(state) {
+  const ids = new Set(rowsOf(state).map(r => r.bandId));
+  return [...ids].map(id => state.bands.get(id)).filter(b => !b.genreId && !b.genreReviewed).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 // ---------- names: rename everywhere, and joining ----------
 export function renameRecord(tx, store, id, newName) {
   const rec = tx.get(store, id), name = text(newName);
@@ -315,7 +434,7 @@ export function renameRecord(tx, store, id, newName) {
   if (target && target.via === 'name' && target.rec.id !== id) return joinRecords(tx, store, id, target.rec.id);
   if (rec.name === name) return id;
   const oldNames = [...(rec.oldNames || []), rec.name].filter((n, i, a) => keyOf(n) !== keyOf(name) && a.findIndex(x => keyOf(x) === keyOf(n)) === i);
-  for (const g of gigsUsing(tx.state, store, id)) tx.touched.add(g);
+  if (NAMED.includes(store)) for (const g of gigsUsing(tx.state, store, id)) tx.touched.add(g);
   tx.otherChange = true;
   tx.put(store, { ...rec, name, oldNames, updatedAt: tx.now });
   return id;
@@ -327,7 +446,9 @@ export function joinRecords(tx, store, fromId, intoId) {
     if (store === 'venues' && g.venueId === fromId) tx.put('gigs', { ...g, venueId: intoId, updatedAt: tx.now });
     if (store === 'festivals' && g.festivalId === fromId) tx.put('gigs', { ...g, festivalId: intoId, updatedAt: tx.now });
     if (store === 'cities' && g.cityId === fromId) tx.put('gigs', { ...g, cityId: intoId, updatedAt: tx.now });
+    if (store === 'friends' && g.friendIds?.includes(fromId)) tx.put('gigs', { ...setFriends({ ...g }, g.friendIds.map(f => f === fromId ? intoId : f)), updatedAt: tx.now });
   }
+  if (store === 'genres') for (const b of bandsWithGenre(tx.state, fromId)) setGenre(tx, b.id, intoId);
   for (const s of [...tx.state.sets.values()]) {
     let n = s;
     if (store === 'bands' && s.bandId === fromId) n = { ...s, bandId: intoId, updatedAt: tx.now };
@@ -340,7 +461,10 @@ export function joinRecords(tx, store, fromId, intoId) {
   const names = [...(into.oldNames || []), from.name, ...(from.oldNames || [])]
     .filter((n, i, a) => keyOf(n) !== keyOf(into.name) && a.findIndex(x => keyOf(x) === keyOf(n)) === i);
   tx.remove(store, fromId);
-  tx.put(store, { ...into, oldNames: names, updatedAt: tx.now });
+  const joined = { ...into, oldNames: names, updatedAt: tx.now };
+  if (store === 'bands' && !into.genreId && from.genreId) joined.genreId = from.genreId;
+  if (store === 'genres') joined.starters = [...new Set([...(into.starters || []), ...(from.starters || [])])];
+  tx.put(store, joined);
   return intoId;
 }
 
@@ -411,6 +535,8 @@ export function recentlyDeleted(state, today) {
   }
   for (const s of state.shirts.values()) if (s.deletedAt && !s.purged)
     out.push({ store: 'shirts', id: s.id, deletedAt: s.deletedAt, left: left(s), shirt: { ...s, festival: state.festivals.get(s.festivalId)?.name || '' } });
+  for (const f of state.friends.values()) if (f.deletedAt)
+    out.push({ store: 'friends', id: f.id, deletedAt: f.deletedAt, left: left(f), friend: f.name, gigs: [...state.gigs.values()].filter(g => !isGone(g) && g.friendIds?.includes(f.id)).length });
   return out.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 }
 const localDay = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -434,15 +560,20 @@ export function purge(tx) {
     tx.put('shirts', { id: s.id, purged: true, deletedAt: s.deletedAt, origins: mark(s.origins, shirtKey({ ...s, festival: tx.get('festivals', s.festivalId)?.name || '' })) });
     n++;
   }
+  // A forgotten friend goes completely, and comes off every gig.
+  for (const f of [...tx.state.friends.values()]) if (old(f)) {
+    for (const g of [...tx.state.gigs.values()]) if (g.friendIds?.includes(f.id)) tx.put('gigs', setFriends({ ...g }, g.friendIds.filter(x => x !== f.id)));
+    tx.remove('friends', f.id); n++;
+  }
   if (n) {
-    // Names that only the forgotten items used go as well.
+    // Friends and genres are kept lists: they stay even when nothing uses them. Names that only the forgotten items used go as well.
     const used = new Set();
     for (const g of tx.state.gigs.values()) { used.add(g.venueId); used.add(g.festivalId); used.add(g.cityId); }
     for (const s of tx.state.sets.values()) { used.add(s.bandId); used.add(s.venueId); used.add(s.cityId); }
     for (const s of tx.state.shirts.values()) used.add(s.festivalId);
     for (const store of NAMED) for (const id of [...tx.state[store].keys()]) if (!used.has(id)) tx.remove(store, id);
   }
-  tx.touched.clear(); tx.otherChange = false; // tidying up is not a change to back up
+  tx.touched.clear(); tx.regenred.clear(); tx.otherChange = false; // tidying up is not a change to back up
   return n;
 }
 

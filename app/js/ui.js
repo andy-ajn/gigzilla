@@ -41,6 +41,11 @@ export function bars(items) {
 export const list = items => items.length ? `<ul class="list">${items.map(i => `<li><a href="${i.href}">
   <span><b>${esc(i.title)}</b>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span>
   ${i.side != null ? `<span class="n">${esc(i.side)}</span>` : ''}</a></li>`).join('')}</ul>` : '<p class="empty">Nothing matches.</p>';
+// Choices for one genre: metal, then the rest. genres is already in order.
+export function genreOptions(genres, selected, blank) {
+  const opts = l => l.map(g => `<option value="${esc(g.id)}" ${g.id === selected ? 'selected' : ''}>${esc(g.name)}</option>`).join(''), group = (label, l) => l.length ? `<optgroup label="${label}">${opts(l)}</optgroup>` : '';
+  return `<option value="">${esc(blank)}</option>${group('Metal', genres.filter(g => g.metal))}${group('Other genres', genres.filter(g => !g.metal))}`;
+}
 export const section = (title, body, note) => body ? `<section><h2>${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}${body}</section>` : '';
 export const tiles = (items, cls = '') => `<div class="tiles ${cls}">${items.map(([n, l, href]) =>
   `<${href ? `a href="${href}"` : 'div'} class="tile"><b>${typeof n === 'number' ? num(n) : esc(n)}</b><span>${esc(l)}</span></${href ? 'a' : 'div'}>`).join('')}</div>`;
