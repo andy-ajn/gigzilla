@@ -94,6 +94,14 @@ test('req002_ac13_busyTwiceStillGetsASuggestionAndFiveTimesPauses', async t => {
   stuck = false; await go(p, '#/suggest'); await button(p, 'Continue').click(); await progress(p, 'Finished. 3 of 3 bands done.'); await go(p, '#/review'); assert.equal(await shown(p), 3); assert.equal(await picked(p, names[1]), 'Reggae and ska'); B.apart(svc.asked); assert.deepEqual(errors, []);
 });
 
+// Found when shipping: the real service sometimes sends a 504 that a web page can't read. The lookup took it for a lost signal and stopped.
+test('req002_ac13_anUnreadableAnswerIsTriedAgainAndIsNotCalledNoSignal', async t => {
+  const names = ['Aardvark Choir', 'Bramble Hour'], { open, context } = await S.start(t, { now: null }), tries = {};
+  const svc = await B.fakeService(context, n => { tries[n] = (tries[n] || 0) + 1; return n === names[1] || tries[n] <= 2 ? 'gateway' : [artist(n, { ska: 5 })]; });
+  const p = await open(); await S.importFile(p, await B.bandFile(names)); await lookUp(p); await progress(p, /Paused: MusicBrainz isn't answering.*1 of 2 bands done/); assert.deepEqual(tries, { [names[0]]: 3, [names[1]]: 5 }); B.apart(svc.asked);
+  await go(p, '#/review'); assert.equal(await shown(p), 1); assert.equal(await picked(p, names[0]), 'Reggae and ska');
+});
+
 test('req002_ac14_nothingLeavesThePhoneExceptBandNamesToMusicBrainz', async t => {
   const { open, context, errors, site } = await S.start(t, { now: null }), svc = await B.fakeService(context, n => [artist(n, { ska: 5 })]), p = await open(); await B.sampleB(p); await S.editGig(p, B.PICK.mar); await p.getByLabel('Notes').first().fill('Private words'); await S.saveGig(p);
   for (const h of ['#/home', '#/friends', '#/together', '#/stats', '#/genres', '#/more', '#/review']) await go(p, h); await openBand(p, 'Tin Comets'); const file = await S.export_(p); await S.preview(p, file); await button(p, 'Cancel').click(); await S.backup(p); await go(p, '#/suggest');

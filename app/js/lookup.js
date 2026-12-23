@@ -46,7 +46,9 @@ async function request(url, signal) {
   } catch (e) {
     if (signal.aborted) throw new DOMException('Paused', 'AbortError');
     if (e?.name === 'AbortError' || e instanceof SyntaxError) return { ok: false, status: 503 };     // too slow, or not a real answer
-    throw e;
+    // Some of the service's busy answers can't be read by a web page and look just like a lost signal, so ask the phone which it was.
+    if (navigator.onLine === false) throw e;
+    return { ok: false, status: 0 };
   } finally { clearTimeout(slow); signal.removeEventListener('abort', stop); }
 }
 // Only one window looks bands up at a time. The browser lets go of the lock if that window closes.
@@ -104,12 +106,13 @@ export const LOOKUP_ACTIONS = {
 // ---------- the page ----------
 const STOPPED = {
   '': 'Paused.', paused: 'Paused.', finished: 'Paused.', offline: 'Stopped: there is no signal.', busy: 'Paused: MusicBrainz is too busy right now. Try again later.',
+  silent: 'Paused: MusicBrainz isn\'t answering. Check your signal, or try again later.',
   refused: 'Paused: MusicBrainz turned the request down. Try again another day. You can still set genres by hand.', full: 'Stopped: this phone\'s storage is full.',
   elsewhere: 'Running in another window.', error: 'Stopped: something went wrong.'
 };
 function progress() {
   const left = queue().length, total = Math.max(records.get(RUN)?.total || 0, left), count = `${num(total - left)} of ${num(total)} ${total === 1 ? 'band' : 'bands'} done.`;
-  if (run) return `Looking up. ${count}${busyFor ? ` MusicBrainz is busy, so trying again in ${plural(busyFor, 'second')}.` : ''}`;
+  if (run) return `Looking up. ${count}${busyFor ? ` MusicBrainz is busy or not answering, so trying again in ${plural(busyFor, 'second')}.` : ''}`;
   if (left) return `${STOPPED[status] || STOPPED['']} ${count}`;
   return total ? `Finished. ${count}` : '';
 }

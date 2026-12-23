@@ -50,7 +50,7 @@ export async function bandFile(names) {
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const madeUp = n => Array.from({ length: n }, (_, i) => `Invented ${AZ[i % 26].repeat(4)} ${AZ[(i / 26 | 0) + 3].repeat(3)}`);
 
-// A strict stand-in: answer(name, count) gives a list of artists, "busy" or "offline". It refuses a badly quoted search, as the real one does.
+// A strict stand-in: answer(name, count) gives a list of artists, "busy", "gateway" (the real service's 504, which a web page can't read) or "offline" (the phone loses its signal). It refuses a badly quoted search, as the real one does.
 export async function fakeService(context, answer) {
   const asked = [], sent = [];
   context.on('request', r => { if (/^(https?|wss?):/.test(r.url()) && new URL(r.url()).hostname !== 'localhost') sent.push(r.url()); });
@@ -58,7 +58,8 @@ export async function fakeService(context, answer) {
     const u = new URL(route.request().url()), m = /^artist:"((?:[^"\\]|\\.)*)"$/.exec(u.searchParams.get('query') || ''), reply = (status, body, headers = {}) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after', 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
     if (u.origin !== 'https://musicbrainz.org') return route.abort();
     const name = m && m[1].replace(/\\(.)/g, '$1'); asked.push({ name, url: u.href, body: route.request().postData(), at: Date.now() }); if (!m) return reply(400, { error: 'bad query' });
-    const a = await answer(name, asked.length); return a === 'offline' ? route.abort('internetdisconnected') : a === 'busy' ? reply(503, { error: 'busy' }, { 'retry-after': '1' }) : reply(200, { artists: a });
+    const a = await answer(name, asked.length); if (a === 'offline') await context.setOffline(true); if (a === 'gateway') return route.fulfill({ status: 504, headers: { 'access-control-allow-origin': 'https://not-this-app.invalid' }, contentType: 'text/html', body: 'Gateway timeout' });   // Playwright adds a header that allows reading if there is none
+    return a === 'offline' ? route.abort('internetdisconnected') : a === 'busy' ? reply(503, { error: 'busy' }, { 'retry-after': '1' }) : reply(200, { artists: a });
   });
   return { asked, sent, names: () => asked.map(a => a.name) };
 }

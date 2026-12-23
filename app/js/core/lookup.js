@@ -31,11 +31,11 @@ export function stillWanted(state, live, rec) {
 
 // Works through the queue one band at a time until it is empty or has to stop. Everything it touches is passed in:
 //   next()           the next band, { id, name }, or null when there are none left
-//   ask(url)         { ok, status, retryAfter, json }. Throws if there is no signal
+//   ask(url)         { ok, status, retryAfter, json }. Status 0 means no readable answer. Throws if the phone has no signal
 //   save(id, answer) keeps the answer. sleep(ms) waits. Both throw when Pause is tapped or storage is full
 //   ready()          waits until a request may start: never less than GAP after the last one, in any window
 //   onBusy(ms)       told when the service is busy, for the screen
-// Returns "finished", "offline", "busy" or "refused".
+// Returns "finished", "offline", "busy", "silent" (no readable answer) or "refused".
 export async function runLookup({ next, ask, save, sleep, ready, onBusy = () => {} }) {
   let busy = 0;
   for (let band; (band = next());) {
@@ -44,8 +44,8 @@ export async function runLookup({ next, ask, save, sleep, ready, onBusy = () => 
     try { r = await ask(searchUrl(band.name)); } catch (e) { if (e?.name === 'AbortError') throw e; return 'offline'; }
     if (r.ok) { busy = 0; await save(band, readAnswer(r.json, band.name)); continue; }
     if (r.status === 400 || r.status === 404) { busy = 0; await save(band, { artist: null, votes: [] }); continue; }   // it can't search for this name
-    if (r.status !== 429 && r.status < 500) return 'refused';
-    if (++busy >= MAX_BUSY) return 'busy';
+    if (r.status && r.status !== 429 && r.status < 500) return 'refused';
+    if (++busy >= MAX_BUSY) return r.status ? 'busy' : 'silent';
     const ms = busyWait(busy, r.retryAfter);
     onBusy(ms); await sleep(ms);
   }

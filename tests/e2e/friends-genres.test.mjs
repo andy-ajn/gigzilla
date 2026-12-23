@@ -13,7 +13,7 @@ async function fakeService(context, answer) {
   await context.route(u => u.hostname !== 'localhost', async route => {
     const u = new URL(route.request().url()); if (u.origin !== 'https://musicbrainz.org') { other.push(u.href); return route.abort(); }
     const name = u.searchParams.get('query').replace(/^artist:"|"$/g, '').replace(/\\(.)/g, '$1'); asked.push({ name, url: u.href, at: Date.now() });
-    const a = await answer(name, asked.length); if (a === 'offline') return route.abort('internetdisconnected');
+    const a = await answer(name, asked.length); if (a === 'offline') await context.setOffline(true); if (a === 'offline') return route.abort('internetdisconnected');
     return route.fulfill({ status: a === 'busy' ? 503 : 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(a === 'busy' ? { error: 'busy' } : { artists: a }) });
   });
   return { asked, other };

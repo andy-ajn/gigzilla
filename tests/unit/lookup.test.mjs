@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { searchUrl, readAnswer, runLookup, busyWait, stillWanted } from '../../app/js/core/lookup.js';
 
-const ok = json => ({ ok: true, status: 200, json }), busy = { ok: false, status: 503 };
+const silent = { ok: false, status: 0 }, ok = json => ({ ok: true, status: 200, json }), busy = { ok: false, status: 503 };
 // answers: what the service says to each request in turn; the last one repeats.
 async function run(names, answers) {
   const queue = names.map(n => ({ id: n, name: n })), log = { asked: [], saved: {}, slept: [] };
@@ -26,6 +26,7 @@ test('only an artist with the same name counts, and a shared name is flagged', (
 test('busy twice, then works; five in a row pauses and keeps the band; no signal stops', async () => {
   let r = await run(['A', 'B'], [busy, busy, ok({ artists: [] })]); assert.equal(r.end, 'finished'); assert.deepEqual(r.asked, ['artist:"A"', 'artist:"A"', 'artist:"A"', 'artist:"B"']); assert.deepEqual(r.slept, [2000, 4000]);
   r = await run(['A'], [busy]); assert.equal(r.end, 'busy'); assert.equal(r.asked.length, 5); assert.deepEqual(r.saved, {});
+  r = await run(['A'], [silent, busy, silent, ok({ artists: [] })]); assert.equal(r.end, 'finished'); r = await run(['A'], [silent]); assert.equal(r.end, 'silent'); assert.equal(r.asked.length, 5); assert.deepEqual(r.saved, {});
   r = await run(['A', 'B'], [ok({ artists: [] }), new TypeError('Failed to fetch')]); assert.equal(r.end, 'offline'); assert.deepEqual(Object.keys(r.saved), ['A']);
   r = await run(['A'], [{ ok: false, status: 403 }]); assert.equal(r.end, 'refused'); assert.deepEqual(r.saved, {}); assert.equal(busyWait(1, '30'), 30000);
 });
