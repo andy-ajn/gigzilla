@@ -86,9 +86,20 @@ const goMonth = key => location.replace(`#/calendar/${key}`);
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else { forms.formInput(e); listInput(e); }
 });
+function filePicked(t) {
+  const file = t.files[0]; t.value = '';
+  if ('import' in t.dataset) files.openImport(file);
+  if ('restore' in t.dataset) files.openRestore(file);
+}
+// The screen can be redrawn while the phone's file picker is open, such as when an app update arrives. The button that
+// opened the picker is then no longer on the page, so its answer never reaches the listener below. Listen on it directly.
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.type === 'file') t.onchange = () => { if (!t.isConnected && t.files.length) filePicked(t); };
+});
 document.addEventListener('change', e => {
-  const t = e.target, file = t.files?.[0];
-  if (file) { t.value = ''; if ('import' in t.dataset) files.openImport(file); if ('restore' in t.dataset) files.openRestore(file); return; }
+  const t = e.target;
+  if (t.files?.length) return filePicked(t);
   if (t.dataset.calpart) { const [y, m] = ['y', 'm'].map(p => $(`[data-calpart=${p}]`).value); goMonth(`${y}-${m}`); }
   if (t.dataset.filter) { ui.filters[t.dataset.filter] = t.value; ui.limit = 100; redrawResults(); }
   files.importInput(t); lookupInput(t); listInput(e);

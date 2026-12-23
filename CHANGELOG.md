@@ -27,3 +27,9 @@ All notable changes to this app are listed here, newest first. The format follow
 - The stored data and backups move to a new version. Records and backups from the earlier version still open. Save a backup before updating.
 - Suggest genres is the one thing that sends anything off the phone: band names go to musicbrainz.org while a lookup you started is running.
 - The backup reminder also appears after 10 bands have had their genre changed.
+- The Import and Cancel buttons stay in view on the import preview, instead of sitting below a long list.
+
+### Fixed
+
+- Choosing a spreadsheet or backup did nothing if the screen was redrawn while the file picker was open, such as when an app update arrived.
+- A file the phone can't open, such as one still in OneDrive, now gets its own message instead of "This isn't a spreadsheet".
