@@ -29,7 +29,7 @@ const ALWAYS = ['skipped', 'merged'];
 export function reportView(r, only = Object.keys(SECTIONS)) {
   return only.filter(k => SECTIONS[k] && ((r[k] || []).length || ALWAYS.includes(k))).map(k => {
     const l = r[k] || [], [title, lines] = SECTIONS[k];
-    return fold(`${title} (${num(l.length)})`, l.length ? `<ul class="plain">${lines(l).map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="note">None</p>', only.length < 12 || ['skipped', 'merged', 'duplicates', 'unread', 'different', 'deleted'].includes(k) && l.length > 0 && l.length <= 20);
+    return fold(`${title} (${num(l.length)})`, l.length ? `<ul class="plain">${lines(l).map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="note">None</p>', l.length > 0 && l.length <= 20 && k !== 'here');
   }).join('');
 }
 

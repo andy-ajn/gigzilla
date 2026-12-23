@@ -1,7 +1,7 @@
 ---
 id: REQ-001
 title: Add and edit gigs in the app, with import, export and backup
-status: in-build
+status: built
 created: 2026-12-23
 approved: 2026-12-23
 release:
@@ -247,3 +247,4 @@ None are open. Andy answered all four on 23 December 2026:
 - 2026-12-23: Named Gigzilla (question 4 answered).
 - 2026-12-23: Questions 1 to 3 answered. Added bringing back edits from an exported spreadsheet (AC23 to AC26).
 - 2026-12-23: Approved by Andy.
+- 2026-12-23: Built. Ready for testing.
