@@ -1,0 +1,14 @@
+{
+  "name": "gig-diary",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gigzilla: a personal concert diary that works offline",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "npm run build && node --test --test-timeout=300000 \"tests/e2e/*.test.mjs\"",
+    "start": "npm run build && node tools/serve.mjs"
+  }
+}

@@ -9,8 +9,9 @@ This repo uses the app factory (see `.claude/rules/factory.md`). Start a require
 
 ## Stack and constraints
 
-- Language and framework: installable web app (PWA). The builder chooses the rest for REQ-001 and
-  records it in `docs/decisions/`.
+- Language and framework: installable web app (PWA). Plain
+  JavaScript, no framework. App files are in `app/`, rules without screens in `app/js/core/`. See
+  `docs/decisions/`.
 - Runs on (devices, OS or browser versions): Chrome on a Galaxy S24+ (Andy's test phone). Use only
   features Safari on iPhone also has.
 - Dependencies policy: as few as possible, bundled in the repo and working offline. Each library in
@@ -24,17 +25,17 @@ Agents use these exact commands. Keep them current.
 
 | Purpose | Command |
 | --- | --- |
-| Build | |
-| Unit tests | |
-| Device or integration tests | |
-| Run locally | |
-| Lint or format | |
+| Build | `npm run build` (writes `dist/`, which is what gets published) |
+| Unit tests | `npm test` |
+| Device or integration tests | `npm run test:e2e` (needs Playwright and Chromium on the machine) |
+| Run locally | `npm start`, then open http://localhost:8000/gigzilla/ |
+| Lint or format | None. The build checks the JavaScript for syntax errors |
 
 ## Release
 
-- Version lives in:
-- Published to: GitHub Pages, planned address https://andy-ajn.github.io/gigzilla/ (not set up yet)
-- CI workflows:
+- Version lives in: `package.json` (the build copies it into the app)
+- Published to: GitHub Pages at https://andy-ajn.github.io/gigzilla/, from `dist/`, on every push to `main`. Needs Settings > Pages > Source set to "GitHub Actions" once
+- CI workflows: `.github/workflows/pages.yml` (unit tests and build on every pull request; also publishes from `main`). The browser tests are run by hand
 
 ## App-specific rules
 

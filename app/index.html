@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#150f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gigzilla">
+<title>Gigzilla</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="vendor/read-excel-file.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header><div class="bar"><button id="back" aria-label="Back">‹</button><span>Gigzilla</span><a href="#/search">Search</a></div><div id="searchbar"></div></header>
+<div id="banners"></div>
+<main id="view"><p class="empty">Opening…</p></main>
+<a id="add" href="#/add" aria-label="Add a gig" hidden>+ Add gig</a>
+<nav aria-label="Pages">
+<a href="#/home" data-page="home">Home</a><a href="#/bands" data-page="bands">Bands</a><a href="#/gigs" data-page="gigs">Gigs</a><a href="#/venues" data-page="venues">Venues</a>
+<a href="#/upcoming" data-page="upcoming">Upcoming</a><a href="#/calendar" data-page="calendar">Calendar</a><a href="#/stats" data-page="stats">Stats</a><a href="#/more" data-page="more">More</a>
+</nav>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
