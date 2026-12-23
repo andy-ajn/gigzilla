@@ -113,7 +113,7 @@ test('spreadsheet: a row moved to another band, and a gig that splits', async ()
   const s = await sampleB(), sheets = await exported(s), row = at(sheets, '2019-03-14', 'Paper Lanterns'); row[2] = 'Tin Comets';
   let t = importInto(s, sheets); assert.equal(genreOf(t, 'Tin Comets'), '');                    // its Genre cell still says Rock, but nobody edited it
   row[GENRE] = 'Pop'; assert.deepEqual(counts(plan(s, sheets)), [0, 1, 0, 0]); t = importInto(s, sheets); assert.equal(genreOf(t, 'Tin Comets'), 'Pop'); assert.equal(genreOf(t, 'Paper Lanterns'), 'Rock');
-  row[2] = 'Night Ferry'; t = importInto(s, sheets); assert.equal(genreOf(t, 'Night Ferry'), 'Doom and stoner metal');
+  row[2] = 'Night Ferry'; assert.match(plan(s, sheets).skipped[0].reason, /already has a genre/); t = importInto(s, sheets); assert.equal(genreOf(t, 'Night Ferry'), 'Doom and stoner metal'); assert.deepEqual(counts(plan(t, sheets)), [0, 0, 0, 0]);
   const again = await exported(s); at(again, '2020-01-18', 'Tin Comets')[0] = new Date('2020-01-17T00:00:00Z'); t = importInto(s, again); assert.equal(who(t, '2020-01-17', 'Tin Comets'), 'Alex, Sam'); assert.equal(who(t, '2020-01-18', 'Night Ferry'), 'Alex, Sam'); assert.deepEqual(counts(plan(t, again)), [0, 0, 0, 0]);
 });
 test('spreadsheet: rows from another file only fill in blanks', async () => {

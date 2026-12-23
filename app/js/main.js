@@ -58,7 +58,7 @@ function render() {
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
   $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'more' ? morePage() : (SHOW[page] || SHOW.home)(a, b));
   banners(form || page === 'import');
-  $('#add').hidden = form || page === 'import';
+  $('#add').hidden = form || ['import', 'addto', 'review'].includes(page);        // it would cover their buttons
   document.querySelectorAll('nav a').forEach(x => { const on = x.dataset.page === (page || 'home'); x.classList.toggle('active', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (focusSearch) $('#q').focus();
   lastPage = page;

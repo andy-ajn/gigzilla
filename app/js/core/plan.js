@@ -277,16 +277,23 @@ function compareExtras(tx, plan, file, matched, addItem) {
     const bands = new Map();
     for (const m of matched) {
       if (m.r.bad.includes('band')) continue;
-      if (m.status.band) {                                        // this row now names a different band
-        const to = m.r.v.genre;
-        if (to && cellKey(tx, 'genre', to) !== cellKey(tx, 'genre', m.base ? m.base.genre : m.now.genre)) {
-          const item = plan.items.find(i => i.kind === 'set' && i.field === 'band' && i.setIds[0] === m.set.id), hit = tx.find('bands', m.r.v.band)?.rec;
-          if (item && !hit?.genreId) item.genre = to;
+      // A row now naming a different band (in this import or an earlier one): its genre cell, if edited too, only fills in a blank.
+      const hit = tx.find('bands', m.r.v.band)?.rec;
+      if (m.status.band || (m.base && !m.bandRenamed && tx.find('bands', m.base.band)?.rec.id !== hit?.id)) {
+        const to = m.r.v.genre, edited = to && cellKey(tx, 'genre', to) !== cellKey(tx, 'genre', m.base ? m.base.genre : m.now.genre);
+        if (!edited) continue;
+        if (hit?.genreId) {
+          if (cellKey(tx, 'genre', to) !== hit.genreId) plan.skipped.push({ row: m.r.n, reason: `${hit.name} already has a genre, so it stays as it was`, contents: to, kept: true });
+          continue;
         }
-        continue;
+        if (m.status.band) {
+          const item = plan.items.find(i => i.kind === 'set' && i.field === 'band' && i.setIds[0] === m.set.id);
+          if (item) item.genre = to;
+          continue;
+        }
       }
       // The cell is about the band the row names. That may not be the set's band now, if it was changed in the app.
-      const id = m.bandRenamed ? m.row.bandId : tx.find('bands', m.r.v.band)?.rec.id;
+      const id = m.bandRenamed ? m.row.bandId : hit?.id;
       if (id) bands.set(id, [...(bands.get(id) || []), m]);
     }
     for (const [id, rows] of bands) {

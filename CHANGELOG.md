@@ -17,3 +17,13 @@ All notable changes to this app are listed here, newest first. The format follow
 - Backup and restore, with reminders.
 - Gig Log's search, filters, stats, calendar, upcoming, T-shirts and data check. Gigs and headline sets are now counted separately.
 - Dark and light modes.
+- Friends: say who came to each gig, add a friend to many past gigs at once, and look up the bands and gigs you've seen together.
+- A genre for each band, from a list you can edit. Filter by genre, and see gigs, bands and sets for each one, or all metal together.
+- Suggest genres: looks bands up on MusicBrainz when you ask, and saves nothing until you accept it, 20 at a time.
+- Genre and Friends columns in the exported spreadsheet, which can be edited and brought back.
+
+### Changed
+
+- The stored data and backups move to a new version. Records and backups from the earlier version still open. Save a backup before updating.
+- Suggest genres is the one thing that sends anything off the phone: band names go to musicbrainz.org while a lookup you started is running.
+- The backup reminder also appears after 10 bands have had their genre changed.
