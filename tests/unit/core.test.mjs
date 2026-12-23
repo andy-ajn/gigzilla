@@ -51,6 +51,16 @@ test('name questions: similar and old names ask, same names do not', async () =>
   const t = tx(s); M.renameRecord(t, 'bands', named(s, 'bands', 'Paper Lanterns').id, 'Paper Lantern Club'); s = done(t);
   assert.equal(M.nameQuestions(s, form({}, 'paper lanterns'))[0].status, 'old');
 });
+test('a mistyped venue swapped for the one it meant leaves nothing behind', async () => {
+  let s = await appWithSampleA();
+  const typo = form({ venue: f('Corner Arcadee') }, 'Glass Orchard'), [q] = M.nameQuestions(s, typo);
+  let id; [s, id] = save(s, typo, { [q.key]: q.matches[0].id });
+  assert.equal(s.gigs.get(id).venueId, named(s, 'venues', 'Corner Arcade').id);
+  assert.equal(named(s, 'venues', 'Corner Arcadee'), undefined);
+  assert.equal(M.nameQuestions(s, typo).length, 1);                // the same slip is questioned next time too
+  [s, id] = save(s, form({ venue: f('?') }, 'Glass Orchard'));
+  assert.equal(s.venues.get(s.gigs.get(id).venueId).name, 'Unknown venue');
+});
 test('rename everywhere, join, and remember old names', async () => {
   const s = await appWithSampleA(), pl = named(s, 'bands', 'Paper Lanterns').id;
   assert.equal(M.gigsUsing(s, 'bands', pl).size, 2);

@@ -286,7 +286,7 @@ export function saveGig(tx, form, choices = {}) {
   const fest = form.where === 'festival';
   gig.date = form.date;
   gig.festivalId = fest ? pick('festivals', form.festival) : null;
-  gig.venueId = fest ? null : tx.resolve('venues', venueName(form.venue.t)) && pick('venues', { ...form.venue, t: venueName(form.venue.t) });
+  gig.venueId = fest ? null : pick('venues', { ...form.venue, t: venueName(form.venue.t) });
   gig.cityId = pick('cities', form.city);
   gig.type = canonicalType(tx.base, form.type);
   gig.updatedAt = tx.now;
