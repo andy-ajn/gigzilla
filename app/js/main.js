@@ -1,0 +1,162 @@
+// Starts the app, chooses which screen to show, and passes taps and typing to the right place.
+import { app, reload, refresh, change, onOtherWindow, protectStorage, notSaved } from './app.js';
+import { APP_NAME, VERSION } from './config.js';
+import * as store from './store.js';
+import * as M from './core/model.js';
+import { todayIso, fmt, isoDay } from './core/names.js';
+import { backupStatus, snoozed } from './core/reminder.js';
+import * as V from './core/views.js';
+import { $, esc, plural, ask, toast, closeDialog } from './ui.js';
+import { PAGES, SEARCHABLE, ui } from './pages.js';
+import * as forms from './forms.js';
+import * as files from './files.js';
+
+const FORMS = ['add', 'edit', 'shirt', 'rename'];
+const where = () => location.hash.slice(2).split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } });
+let shownOn = '', lastPage = '', updateReady = null;
+
+function reminder() {
+  const s = backupStatus(app.state.meta, todayIso());
+  if (!s.due) return '';
+  const what = s.gigs ? `${plural(s.gigs, 'gig')} changed` : 'Something has changed';
+  return `<div class="banner" role="region" aria-label="Backup reminder"><b>Time for a backup</b><p>${what} ${s.never ? 'and you have no backup yet' : 'since your last backup'}. Keep the file off this phone, such as in OneDrive or Google Drive, so you can get everything back if the phone is lost.</p>
+    <div class="pair"><button class="button primary" data-backup>Save a backup</button><button class="button" data-snooze>Not now</button></div></div>`;
+}
+
+function morePage() {
+  const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
+  const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
+  return `<h1>More</h1>
+    <section><h2>Look things up</h2><ul class="list">${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
+    <section><h2>Spreadsheet</h2>
+      <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
+      <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}
+      <p class="note">You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.</p></section>
+    <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}.` : 'No backup yet.'} ${st.changed ? `${st.gigs ? plural(st.gigs, 'gig') + ' changed since' : 'Something has changed since'}${b ? ' then' : ' the start'}.` : has ? 'Nothing has changed since.' : ''}</p>
+      <button class="button primary" data-backup>Save a backup</button>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
+      <label class="button" tabindex="0">Restore a backup<input type="file" data-restore hidden></label>
+      <p class="note">A backup holds everything. Copy it off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.</p></section>
+    <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div></section>
+    <section><h2>Storage on this device</h2><p class="note">${app.persisted ? 'Protected: the browser won\'t clear your records to free up space.' : 'Not protected: the browser hasn\'t promised to keep your records if space runs low. Installing the app and using it often helps.'}
+      Clearing this site's data in the browser deletes everything here either way, and also deletes Gig Log's data if you use it, so keep a backup.</p>
+      ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}</section>
+    <section><h2>Install on your phone</h2><ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul></section>
+    <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>
+    <p class="note">${APP_NAME} ${esc(VERSION)}. Nothing you enter leaves this device unless you save or share it.</p>`;
+}
+
+// ---------- drawing ----------
+function render() {
+  const [page = 'home', a = '', b = ''] = where(), form = FORMS.includes(page);
+  shownOn = todayIso();
+  const focusSearch = page === 'search' && lastPage !== 'search';
+  $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
+  $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'more' ? morePage() : (PAGES[page] || PAGES.home)(a));
+  banners(form || page === 'import');
+  $('#add').hidden = form || page === 'import';
+  document.querySelectorAll('nav a').forEach(x => { const on = x.dataset.page === (page || 'home'); x.classList.toggle('active', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+  if (focusSearch) $('#q').focus();
+  lastPage = page;
+}
+function banners(quiet) {
+  $('#banners').innerHTML = quiet ? '' : forms.draftBanners() + reminder() +
+    (updateReady && !app.drafts.length ? '<div class="banner" role="region" aria-label="Update"><b>A new version is ready</b><div class="pair"><button class="button primary" data-update>Update now</button></div></div>' : '');
+}
+// Redraws what is on screen after something changed, but never while someone is typing in a form.
+function redraw() { if (!forms.formOpen()) { const y = scrollY; render(); scrollTo(0, y); } }
+const redrawResults = () => { const [page = 'home', a = ''] = where(); $('#view').innerHTML = (PAGES[page] || PAGES.home)(a); };
+
+// ---------- events ----------
+addEventListener('hashchange', () => {
+  closeDialog(); forms.leaveForm();
+  const [page] = where(), stay = page === 'calendar' && lastPage === 'calendar';
+  if (page !== 'import' && lastPage === 'import') files.cancelImport();
+  ui.query = ''; ui.limit = 100; render(); if (!stay) scrollTo(0, 0);
+});
+addEventListener('gigs:redraw', redraw);
+const goMonth = key => location.replace(`#/calendar/${key}`);
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else forms.formInput(e);
+});
+document.addEventListener('change', e => {
+  const t = e.target, file = t.files?.[0];
+  if (file) { t.value = ''; if ('import' in t.dataset) files.openImport(file); if ('restore' in t.dataset) files.openRestore(file); return; }
+  if (t.dataset.calpart) { const [y, m] = ['y', 'm'].map(p => $(`[data-calpart=${p}]`).value); goMonth(`${y}-${m}`); }
+  if (t.dataset.filter) { ui.filters[t.dataset.filter] = t.value; ui.limit = 100; redrawResults(); }
+  files.importInput(t);
+});
+document.addEventListener('keydown', e => {
+  forms.formKey(e);
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('label.button')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('focusout', forms.formFocusOut);
+document.addEventListener('submit', e => { e.preventDefault(); forms.submitForm(); });
+
+const ACTIONS = {
+  clear: () => { ui.filters = V.noFilters(); redrawResults(); },
+  more: () => { ui.limit += 200; redrawResults(); },
+  startFresh: () => { forms.startFresh(); render(); },
+  export: () => files.saveExport(), exportShare: () => files.saveExport(true),
+  backup: () => files.saveBackup(), backupShare: () => files.saveBackup(true),
+  erase: files.eraseEverything,
+  snooze: async () => { try { await change(tx => { tx.state.meta = snoozed(tx.state.meta, todayIso()); }); } catch { app.state = { ...app.state, meta: snoozed(app.state.meta, todayIso()) }; } redraw(); },
+  protect: async () => { app.persisted = await navigator.storage?.persist?.().catch(() => null) ?? null; redraw(); if (!app.persisted) toast('The browser said no for now. It may agree later'); },
+  update: () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); updateReady.postMessage('update-now'); },
+  cal: el => goMonth(el.dataset.cal),
+  themeChoice: el => { Theme.set(el.dataset.themeChoice); redraw(); },
+  deleteGig: async el => {
+    const rows = M.rowsOf(app.state).filter(r => r.gigId === el.dataset.deleteGig); if (!rows.length) return;
+    const ok = await ask('Delete this gig?', `<p><b>${esc(V.placeOf(rows[0]))}</b>, ${fmt(rows[0].date)}</p><p>${plural(rows.length, 'band')}: ${esc(rows.map(r => r.band).join(', '))}</p><p>You can restore it for 30 days from More, then Recently deleted.</p>`,
+      [{ label: 'Delete gig', value: true, danger: true }, { label: 'Keep it', value: null, primary: true }]);
+    if (ok) await forms.deleteGigNow(rows[0].gigId);
+  },
+  restoreItem: async el => {
+    const [kind, id] = el.dataset.restoreItem.split(/:(.*)/);
+    try { if (await change(tx => M.restore(tx, kind, id))) toast('Restored'); } catch (e) { await notSaved(e, 'The change', files.saveBackup); }
+    redraw();
+  }
+};
+document.addEventListener('click', async e => {
+  const el = e.target.closest(Object.keys(ACTIONS).map(k => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}]`).join(','));
+  if (el && !el.disabled) for (const k of Object.keys(ACTIONS)) if (k in el.dataset) { if (el.tagName === 'A') e.preventDefault(); return ACTIONS[k](el); }
+  if (await forms.draftClick(e)) return;
+  forms.formClick(e); files.importClick(e);
+});
+$('#back').addEventListener('click', () => history.length > 1 ? history.back() : location.hash = '#/home');
+
+// ---------- keeping up to date ----------
+async function catchUp() {
+  if (!app.ready || document.hidden) return;
+  try { if (await refresh()) { if (!files.importStale()) redraw(); } } catch { /* try again next time */ }
+  if (shownOn !== todayIso()) newDay();
+}
+async function newDay() {
+  await tidy(); redraw(); if (forms.formOpen()) shownOn = todayIso();
+}
+const tidy = async () => { try { const probe = new M.Tx(app.state); if (M.purge(probe)) await change(tx => { M.purge(tx); }); } catch { /* next time */ } };
+onOtherWindow(catchUp);
+document.addEventListener('visibilitychange', catchUp);
+setInterval(() => { if (app.ready && shownOn !== todayIso()) newDay(); }, 20000);    // left open overnight
+store.whenOutdated(() => { $('#banners').innerHTML = '<div class="banner"><b>Close and reopen the app to finish updating.</b></div>'; });
+
+function watchForUpdates() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const ready = w => { if (w && navigator.serviceWorker.controller) { updateReady = w; redraw(); } };
+    ready(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') ready(w); }); });
+  }).catch(() => {});
+}
+
+(async () => {
+  try { await reload(); } catch (e) {
+    $('#view').innerHTML = `<h1>${APP_NAME} can't open its records</h1><p>${esc(e.message)}</p><p>Close every ${APP_NAME} window and open it again. Private browsing can also cause this.</p>`;
+    return;
+  }
+  app.ready = true;
+  await tidy();
+  render();
+  if (M.rowsOf(app.state).length) protectStorage().then(() => { if (where()[0] === 'more') redraw(); });
+  watchForUpdates();
+})();

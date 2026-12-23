@@ -20,7 +20,7 @@ export function planImport(state, file, { fresh = false } = {}) {
   const tx = new Tx(state, { fresh });       // only used to look names up; never saved
   const st = tx.state;
   const plan = {
-    fresh, rev: state.meta.rev, isExport: file.isExport, hasCopy: !!file.copy,
+    fresh, rev: state.meta.records, isExport: file.isExport, hasCopy: !!file.copy,
     news: [], here: [], different: [], deleted: [], skipped: [...file.skipped], merged: [], unread: file.unread,
     duplicates: findDuplicates(file.rows), items: [], similar: [], newShirts: [], shirtsHere: 0, deletedShirts: [], warnings: []
   };

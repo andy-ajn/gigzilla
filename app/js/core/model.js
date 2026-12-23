@@ -8,7 +8,7 @@ export const RECORDS = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities'
 export const NAMED = ['bands', 'venues', 'festivals', 'cities'];
 export const KEEP_DELETED_DAYS = 30;
 
-export const newMeta = () => ({ rev: 0, changes: { gigs: [], other: false, since: null }, lastBackup: null, snoozeUntil: null });
+export const newMeta = () => ({ rev: 0, records: 0, changes: { gigs: [], other: false, since: null }, lastBackup: null, snoozeUntil: null });
 
 export function emptyState() {
   const s = { meta: newMeta(), reports: [] };
