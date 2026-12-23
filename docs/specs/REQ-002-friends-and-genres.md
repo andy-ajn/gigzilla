@@ -30,7 +30,8 @@ Andy can say who came to each gig, fill in past gigs in bulk, and look gigs up b
 - Same-name and similar-name rules work as for bands. Two friends who are both "Sam" need different names, such as "Sam B". Names can't contain commas, because commas separate friends in the spreadsheet.
 - **Filling in the past:** open a friend, choose **Add to gigs**, tick gigs in a list that can be searched and filtered by year, and save once. Gigs that friend is already on are marked.
 - **Looking up:** "Alex and Sam" means both were there; others may have been too. "Alex or Sam" means either was. There is no "only" choice.
-- **Friend page:** gigs together, first and last gig, and bands seen together. Upcoming gigs can have friends and are listed separately. Totals and stats cover past gigs only.
+- **Bands first:** looking up a friend opens on the names of the bands you've seen together, not a list of dates. **[Andy]** Bands seen most often come first, then A to Z, each with its number of gigs. A **Gigs** button switches to the dates and venues. "And" and "or" lookups work the same way. It always opens on bands.
+- **Friend page:** above that list, the number of gigs together and the first and last gig. A band counts if it played a gig the friend was at. Upcoming gigs can have friends and are listed separately. Totals and stats cover past gigs only.
 - **Deleting** a friend first says how many gigs it affects. The friend goes to Recently deleted for 30 days, and restoring puts them back on those gigs. Typing a deleted friend's name offers to restore them.
 - **Joining** two friends works like joining bands. A gig that had both keeps one.
 
@@ -41,9 +42,10 @@ Andy can say who came to each gig, fill in past gigs in bulk, and look gigs up b
 
 | Group | Genres |
 | --- | --- |
-| Metal (10) | Heavy metal, Thrash metal, Death metal, Black metal, Doom and stoner metal, Power and symphonic metal, Progressive metal, Metalcore and deathcore, Nu and alternative metal, Industrial metal |
+| Metal (10) | Heavy metal, Thrash metal, Death metal, Black metal, Doom and stoner metal, Power and symphonic metal, Progressive metal, Metalcore and deathcore, Nu and alternative metal, Other metal |
 | No group (12) | Rock, Alternative and indie, Punk and hardcore, Pop, Electronic, Hip hop, Soul and R&B, Blues and jazz, Folk and country, Reggae and ska, Classical, Other |
 
+- **Other metal** is for metal that fits none of the other nine, such as industrial metal. **[Andy]**
 - Filters and stats can show all metal together, or each metal genre alone.
 - Andy can add, rename, join and delete genres. A new one can be marked as metal. The list starts with 10 metal genres, so an 11th is refused until one is joined or deleted.
 - Deleting a genre in use asks which genre its bands move to, or leaves them with none. Joining and deleting genres can't be undone, except by restoring a backup.
@@ -59,7 +61,7 @@ The database is **MusicBrainz**, a free online music encyclopaedia. Suggestions 
 3. **Review.** Andy sees up to 20 at a time, fixes any that look wrong, then taps once to accept the rest. **[Andy]** Nothing is saved to a band until he accepts. **[Andy]** He can start before the lookup finishes, and review offline. Waiting suggestions and unaccepted fixes survive a restart.
 
 - **Matching:** only an artist with the same name counts. Each suggestion shows the artist's country and description where given. If several artists share the name, the app uses the one the database ranks first and flags it as "Check this one".
-- **Choosing the genre:** the database holds votes for detailed genres. A fixed table in the app maps those to the starting list, and the highest-voted one that maps is suggested. "Metal" by itself isn't mapped, because it doesn't say which metal genre.
+- **Choosing the genre:** the database holds votes for detailed genres. A fixed table in the app maps those to the starting list, and the highest-voted one that maps is suggested. Industrial metal and other metal styles without their own genre map to Other metal. A plain "metal" vote is used only when nothing else maps, and then suggests Other metal.
 - **Edited list:** if a starting genre is renamed or joined, the table follows it. If it is deleted, nothing maps to it.
 - **No suggestion:** if no artist or genre fits, the band appears in the review with a blank genre. Andy picks one or skips it. A skipped band isn't asked about again, but its genre can still be set by hand.
 - **Busy service:** the app waits and tries again with growing gaps. After 5 tries in a row it pauses and says so. Busy never counts as "no genre".
@@ -105,8 +107,8 @@ All automated lookups use a **fake database service** with made-up bands, never 
 
 - **AC1** (auto): Given Sample B, when I edit the 2 July 2022 Town Hall gig and type "al" under Who came?, then Alex is suggested. Picking Alex, typing "Jordan" and saving puts Alex, Sam and Jordan on the gig, and Jordan on the friends list. Typing "alex" uses the existing friend, "Jordam" asks "Did you mean Jordan?", and "Alex, Sam" typed as one name is refused with a reason. A gig saves with nobody added.
 - **AC2** (auto): Given I have added Alex and a new friend "Jordan" to a new gig without saving, when the app is force-closed and reopened, then Continue brings both back, and Jordan is not yet on the friends list. When one gig is open for editing in two windows and I save different friends in each, the second window says it was changed elsewhere and doesn't overwrite the first.
-- **AC3** (auto): Given Sample B, when I choose Alex **and** Sam, then the past gigs shown are exactly 18 and 19 January 2020. When I choose Alex **or** Sam, they are those two plus 14 March 2019 and 2 July 2022 at Town Hall, with 20 February 2027 listed separately as upcoming.
-- **AC4** (auto): Given Sample B, then Alex's page shows 3 gigs, first 14 March 2019, last 19 January 2020, and 4 bands seen together, with Velvet Harbour and Paper Lanterns at 2 gigs each. Stats show 3 gigs each for Alex and Sam. Searching "sam" finds Sam.
+- **AC3** (auto): Given Sample B, when I choose Alex **and** Sam, then I first see 4 band names with 1 gig each: Night Ferry, Paper Lanterns, Tin Comets and Velvet Harbour. Switching to Gigs shows exactly 18 and 19 January 2020. When I choose Alex **or** Sam, the bands are Night Ferry, Paper Lanterns and Velvet Harbour with 2 gigs each, then Tin Comets with 1. The gigs are those two plus 14 March 2019 and 2 July 2022 at Town Hall, with 20 February 2027 listed separately as upcoming.
+- **AC4** (auto): Given Sample B, when I look up Alex, then the page opens on the names of 4 bands, in this order: Paper Lanterns and Velvet Harbour with 2 gigs each, then Night Ferry and Tin Comets with 1. Above them it says 3 gigs, first 14 March 2019, last 19 January 2020. The list of dates appears only after I tap Gigs, and opening Alex again starts on bands. Stats show 3 gigs each for Alex and Sam. Searching "sam" finds Sam.
 - **AC5** (auto): Given Sample B and a new friend "Jordan", when I choose Add to gigs, filter to 2020 and tick both gigs, then filter to 2022, tick Town Hall and save once, then Jordan is on exactly those 3 gigs and their other friends are unchanged. Cancelling adds nothing.
 - **AC6** (auto): Given Sample B, when I rename Alex to "Lex", then all 4 gigs show Lex. When I instead rename Sam to "Alex", the app asks whether to join them. Yes leaves one friend, Alex, on 4 past gigs and 1 upcoming gig, once each. No changes nothing.
 - **AC7** (auto): Given Sample B, when I delete Sam, then the app first says 3 gigs are affected, and afterwards no page or filter shows Sam. If I then change the type of the 18 January 2020 gig and restore Sam, Sam is back on all 3 gigs and the new type stays. After 30 days Sam can no longer be restored.
@@ -128,7 +130,7 @@ All automated lookups use a **fake database service** with made-up bands, never 
 **Suggesting genres**
 
 - **AC11** (auto): Given 45 bands with no genre and one set by hand, when I tap Suggest genres and the lookup finishes, then no band's genre has changed and the first review shows 20. When I change one to Pop and accept, those 20 are saved, including Pop, and 25 are left, shown as 20 then 5. The band set by hand was never looked up. Leaving a review without accepting saves nothing.
-- **AC12** (auto): Given a band with votes of thrash metal 67, heavy metal 41, metal 34 and hard rock 21, then Thrash metal is suggested. A name shared by 5 artists is flagged and shows the chosen artist's country and description. A band with only a differently named artist, no votes, or only "metal" gets a blank genre. After I skip it, the next lookup doesn't ask for it. A band called `Tin "Comets" / Co` is looked up without an error.
+- **AC12** (auto): Given a band with votes of thrash metal 67, heavy metal 41, metal 34 and hard rock 21, then Thrash metal is suggested. A name shared by 5 artists is flagged and shows the chosen artist's country and description. A band with only a differently named artist, or no votes, gets a blank genre. One with only industrial metal votes, or only "metal", gets Other metal. One with metal 10 and death metal 3 gets Death metal. After I skip it, the next lookup doesn't ask for it. A band called `Tin "Comets" / Co` is looked up without an error.
 - **AC13** (auto): Given a lookup of 45 bands, when the signal drops after 10, then it stops and says 10 of 45 are done. After closing and reopening with no signal, I can review and accept those 10. With a signal, nothing is requested until I tap Continue, and the first 10 aren't requested again. When the service answers "busy" twice and then works, the band gets its suggestion. After 5 busy answers in a row the lookup pauses with a message, and the band stays in the queue. Requests start at least 1 second apart, even with the app open in two windows.
 - **AC14** (auto): Given Sample B, when I open, browse, edit, import, export and back up, then nothing is sent outside the app's own address. When I tap Suggest genres, the screen first says that band names will be sent to MusicBrainz. Requests go only to `musicbrainz.org` and contain no friend, date, venue or note. The browser blocks a request to any other address. The review screen and the More page credit MusicBrainz.
 
@@ -195,3 +197,4 @@ None.
 ## History
 
 - 2026-12-23: Drafted.
+- 2026-12-23: Andy's changes: "Industrial metal" became "Other metal", and looking up a friend opens on band names, not dates.
