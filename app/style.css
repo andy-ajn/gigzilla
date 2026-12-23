@@ -76,3 +76,14 @@ dialog h2{margin:0 0 8px;font-size:19px;overflow-wrap:anywhere}dialog p{margin:8
 .compare{width:100%;border-collapse:collapse}.compare th,.compare td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}.compare small{display:block;color:var(--dim)}
 #date-words{margin:-6px 0 0;min-height:20px}
 .clash legend{float:left;width:100%;padding:10px 0 0;font-size:15px}.clash legend+*{clear:both}
+
+/* Friends and genres */
+.chips button{border:1px solid var(--line);border-radius:20px;padding:8px 14px;min-height:44px;font-size:15px;background:var(--card);color:var(--text)}
+.with-button{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}.with-button .small{margin-top:37px;min-height:48px}
+.toggle small{display:block;font-size:12px;font-weight:400}
+.search{width:100%;margin-bottom:10px;padding:11px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.sticky{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--bg);z-index:1}
+.review{border-bottom:1px solid var(--line);padding-bottom:14px}.field.review label{font-size:16px;font-weight:700;color:var(--text)}.review small{display:block;color:var(--dim);font-size:14px;margin-bottom:4px}
+.flag{color:var(--danger)}
+.numbers td,.numbers tr:first-child th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#lookup-progress:empty{display:none}#lookup-progress{font-weight:600}

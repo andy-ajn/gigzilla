@@ -7,7 +7,7 @@ import { esc, fold, num } from './ui.js';
 export const rowLine = v => esc([fmt(v.date), v.band, v.festival ? [v.festival, v.venue].join(', ') : v.venue, v.city].filter(Boolean).join(' · '));
 export const whereLine = w => esc([fmt(w.date), w.place, w.band].filter(Boolean).join(' · '));
 export const shirtLine = v => esc([`${v.festival} ${v.year}`.trim(), v.type, v.description].filter(Boolean).join(' · '));
-export const shownValue = (f, v) => f === 'date' ? fmt(v) || 'blank' : f === 'headliner' || f === 'intl' ? (v ? 'Yes' : 'No') : f === 'shirt' ? ({ '': 'None', Y: 'Band T-shirt', F: 'Festival T-shirt' }[v] ?? v) : v || 'blank';
+export const shownValue = (f, v) => f === 'date' ? fmt(v) || 'blank' : f === 'headliner' || f === 'intl' ? (v ? 'Yes' : 'No') : f === 'friends' ? v || 'nobody' : f === 'genre' ? v || 'no genre' : f === 'shirt' ? ({ '': 'None', Y: 'Band T-shirt', F: 'Festival T-shirt' }[v] ?? v) : v || 'blank';
 export const changeLine = c => `${esc(FIELD_LABEL[c.field])}: <s>${esc(shownValue(c.field, c.from))}</s> → <b>${esc(shownValue(c.field, c.to))}</b>`;
 const row = n => n ? `<small>Row ${n}</small>` : '';
 
@@ -17,6 +17,8 @@ const SECTIONS = {
   applied: ['Changes made', l => l.map(i => `${itemTitle(i)}<small>${i.removed ? 'Removed: moved to Recently deleted' : i.changes.map(changeLine).join('<br>')}</small>`)],
   notApplied: ['Listed but not applied', l => l.map(i => `${itemTitle(i)}<small>${i.removed ? 'Not in the file. Kept in the app.' : i.changes.map(changeLine).join('<br>')}</small>`)],
   different: ['Different in the file (the app\'s version is kept)', l => l.map(x => `${whereLine(x.where)}<small>${x.changes.map(c => `${esc(FIELD_LABEL[c.field])}: app has <b>${esc(shownValue(c.field, c.from))}</b>, file has <b>${esc(shownValue(c.field, c.to))}</b>`).join('<br>')}</small>${row(x.row)}`)],
+  newNames: ['New friends and genres', l => l.map(x => `<b>${esc(x.name)}</b><small>${x.back ? 'In Recently deleted, so this brings them back' : x.field === 'friends' ? 'New friend' : 'New genre, not marked as metal'}</small>`)],
+  fills: ['Blanks filled in', l => l.map(x => `${esc(x.name)}<small>${esc(FIELD_LABEL[x.field])}: <b>${esc(x.to)}</b></small>${row(x.row)}`)],
   here: ['Already here', l => l.map(x => `${rowLine(x.v)}${row(x.row)}`)],
   deleted: ['Deleted here (they stay deleted)', l => l.map(x => `${rowLine(x.v)}${row(x.row)}`)],
   deletedShirts: ['Festival T-shirts deleted here (they stay deleted)', l => l.map(x => shirtLine(x.v))],
@@ -36,7 +38,7 @@ export function reportView(r, only = Object.keys(SECTIONS)) {
 export function itemTitle(i) {
   if (i.kind === 'rename') return `Rename everywhere${i.join ? ' and join' : ''}`;
   if (i.kind === 'shirt' || i.kind === 'removeShirt') return `T-shirt: ${shirtLine(i.shirt)}`;
-  return whereLine(i.where);
+  return i.kind === 'genre' ? esc(i.where.band) : whereLine(i.where);
 }
 // What is worth keeping about an import once it is done.
 export function makeReport(plan, { id, fileName, at }) {
@@ -44,7 +46,7 @@ export function makeReport(plan, { id, fileName, at }) {
   const r = { id, fileName, at, fresh: plan.fresh, counts: planCounts(plan) };
   // Lists of new rows can be long, so only their number is kept after a big import.
   r.news = plan.news.length <= 50 ? plan.news : [];
-  for (const k of ['newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread']) r[k] = plan[k];
+  for (const k of ['newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'newNames', 'fills']) r[k] = plan[k];
   r.applied = plan.items.filter(i => i.apply).map(keep);
   r.notApplied = plan.items.filter(i => !i.apply).map(keep);
   return r;

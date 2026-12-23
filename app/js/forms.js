@@ -4,10 +4,13 @@ import { app, change, notSaved, protectStorage } from './app.js';
 import * as store from './store.js';
 import * as M from './core/model.js';
 import { text, keyOf, fmt, todayIso, isFarAhead, newId } from './core/names.js';
+import { MAX_METAL } from './core/genres.js';
 import { $, esc, plural, ask, toast, link } from './ui.js';
 import { saveBackup } from './files.js';
 
-const WORD = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'place' };
+const WORD = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'place', friends: 'friend', genres: 'genre' };
+const PAGE = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'city', friends: 'friend', genres: 'genre' };
+const TITLE = { shirt: 'Festival T-shirt', rename: 'Rename everywhere', friend: 'Add a friend', genre: 'Add a genre' };
 let cur = null;            // the form on screen: { key, kind, target, form, start, base, saving }
 
 export const formOpen = () => !!cur;
@@ -17,11 +20,12 @@ const isDirty = () => cur && JSON.stringify(cur.form) !== cur.start;
 function draftSummary(d) {
   const f = d.form;
   if (d.kind === 'rename') return `Rename “${f.from}” to “${text(f.name)}”`;
+  if (d.kind === 'friend' || d.kind === 'genre') return `New ${d.kind}: ${text(f.name)}`;
   if (d.kind === 'shirt') return ['Festival T-shirt', text(f.festival.t), f.year].filter(Boolean).join(', ');
-  const place = text(f.where === 'festival' ? f.festival.t : f.venue.t), bands = f.bands.map(b => text(b.name.t)).filter(Boolean);
-  return [d.target ? 'Changes to a gig' : 'New gig', f.date && /^\d{4}-/.test(f.date) ? fmt(f.date) : '', place, bands.join(', ')].filter(Boolean).join(' · ');
+  const place = text(f.where === 'festival' ? f.festival.t : f.venue.t), bands = f.bands.map(b => text(b.name.t)).filter(Boolean), who = [...(f.friends || []).map(x => x.t), text(f.friendTyped)].filter(Boolean);
+  return [d.target ? 'Changes to a gig' : 'New gig', f.date && /^\d{4}-/.test(f.date) ? fmt(f.date) : '', place, bands.join(', '), who.length ? `with ${who.join(', ')}` : ''].filter(Boolean).join(' · ');
 }
-const draftHref = d => d.kind === 'gig' ? (d.target ? link('edit', d.target) : link('add', d.key)) : d.kind === 'shirt' ? link('shirt', ...(d.target ? [d.target] : ['new', d.key])) : link('rename', d.store, d.target);
+const draftHref = d => d.kind === 'gig' ? (d.target ? link('edit', d.target) : link('add', d.key)) : d.kind === 'friend' || d.kind === 'genre' ? link(`new${d.kind}`, d.key) : d.kind === 'shirt' ? link('shirt', ...(d.target ? [d.target] : ['new', d.key])) : link('rename', d.store, d.target);
 const draftCard = d => `<div class="banner" role="region" aria-label="Unfinished entry"><b>Unfinished entry</b><p>${esc(draftSummary(d))}</p>
   <div class="pair"><button class="button primary" data-continue="${esc(d.key)}">Continue</button><button class="button" data-discard="${esc(d.key)}">Discard</button></div></div>`;
 export const draftBanners = () => app.drafts.map(draftCard).join('');
@@ -69,7 +73,9 @@ export function openForm(page, a, b) {
   if (page === 'add') { kind = 'gig'; key = a || null; make = M.newGigForm; }
   else if (page === 'edit') { kind = 'gig'; target = a; key = `gig:${a}`; make = () => M.gigForm(s, a); base = M.gigFingerprint(s, a); }
   else if (page === 'shirt') { kind = 'shirt'; target = a && a !== 'new' ? a : null; key = target ? `shirt:${a}` : b || null; make = () => M.shirtForm(s, target); base = target ? M.shirtFingerprint(s, target) : ''; }
-  else if (page === 'rename' && M.NAMED.includes(a)) { kind = 'rename'; st = a; target = b; key = `rename:${b}`; make = () => { const r = s[a].get(b); return r ? { name: r.name, from: r.name } : null; }; }
+  else if (page === 'newfriend') { kind = 'friend'; key = a || null; make = () => ({ name: '' }); }
+  else if (page === 'newgenre') { kind = 'genre'; key = a || null; make = () => ({ name: '', metal: false }); }
+  else if (page === 'rename' && WORD[a]) { kind = 'rename'; st = a; target = b; key = `rename:${b}`; make = () => { const r = s[a].get(b); return r && !r.deletedAt ? { name: r.name, from: r.name } : null; }; }
   else return null;
 
   const drafts = app.drafts.filter(d => key ? d.key === key : d.kind === kind && !d.target), wanted = resume;
@@ -77,18 +83,20 @@ export function openForm(page, a, b) {
   const draft = drafts.find(d => d.key === wanted);
   if (drafts.length && !draft && !(wanted === 'fresh')) {
     cur = null;
-    return `<h1>${kind === 'gig' ? (target ? 'Edit gig' : 'Add a gig') : kind === 'shirt' ? 'Festival T-shirt' : 'Rename everywhere'}</h1>
+    return `<h1>${kind === 'gig' ? (target ? 'Edit gig' : 'Add a gig') : TITLE[kind]}</h1>
       <p class="note">You started this and didn't save it.</p>${drafts.map(draftCard).join('')}${key ? '' : '<button class="button" data-start-fresh>Start a different one</button>'}`;
   }
-  const form = draft ? structuredClone(draft.form) : make();
+  let form = draft ? structuredClone(draft.form) : make(), start = draft?.start;
+  // An entry left unfinished before friends existed.
+  if (draft && kind === 'gig' && !form.friends) { form = M.withFriends(s, form); start = JSON.stringify(M.withFriends(s, JSON.parse(start))); }
   if (!form) { cur = null; return '<p class="empty">Not found. It may have been deleted.</p>'; }
-  cur = { key: draft?.key || key || `new-${kind}-${newId()}`, kind, target, store: st, form, start: draft?.start ?? JSON.stringify(form), base: draft?.base ?? base };
+  cur = { key: draft?.key || key || `new-${kind}-${newId()}`, kind, target, store: st, form, start: start ?? JSON.stringify(form), base: draft?.base ?? base };
   return html();
 }
 export const startFresh = () => { resume = 'fresh'; };
 
 // ---------- drawing ----------
-const html = () => cur.kind === 'gig' ? gigHtml() : cur.kind === 'shirt' ? shirtHtml() : renameHtml();
+const html = () => cur.kind === 'gig' ? gigHtml() : cur.kind === 'shirt' ? shirtHtml() : cur.kind === 'rename' ? renameHtml() : newHtml();
 const redraw = () => { $('#view').innerHTML = html(); };
 const input = (path, label, value, { store: st = '', type = 'text', extra = '', error = path } = {}) => `<div class="field" data-field="${error}">
   <label for="f-${path}">${esc(label)}</label><input id="f-${path}" data-path="${path}" ${st ? `data-suggest="${st}" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="s-${path}"` : ''} type="${type}" value="${esc(value)}" autocomplete="off" enterkeyhint="next" ${extra}>
@@ -121,6 +129,9 @@ function gigHtml() {
       ${b.ownType != null ? input(`bands-${i}-ownType`, 'Type (this band only)', b.ownType, { store: 'types' }) : ''}
       <button type="button" class="small danger" data-remove-band="${i}" aria-label="Remove band ${i + 1}">Remove band</button></fieldset>`).join('')}
     <button type="button" class="button" data-add-band>Add another band</button>
+    <h2>Friends</h2>
+    ${f.friends.length ? `<div class="chips">${f.friends.map((x, i) => `<button type="button" data-drop-friend="${i}" aria-label="Remove ${esc(x.t)}">${esc(x.t)}${x.id ? '' : ' (new)'} ×</button>`).join('')}</div>` : ''}
+    <div class="with-button">${input('friendTyped', 'Who came?', f.friendTyped, { store: 'friends', extra: 'placeholder="Optional"' })}<button type="button" class="small" data-add-friend>Add friend</button></div>
     ${ends('Save gig')}</form>`;
 }
 function shirtHtml() {
@@ -130,9 +141,15 @@ function shirtHtml() {
     ${input('type', 'Type', f.type, { extra: 'placeholder="Such as T-shirt or Hoodie"' })}${input('description', 'Description', f.description)}${ends('Save T-shirt')}</form>
     ${cur.target ? '<button class="danger" data-delete-shirt>Delete this T-shirt</button>' : ''}`;
 }
+function newHtml() {
+  const f = cur.form, metal = M.metalCount(app.state);
+  return `<h1>${TITLE[cur.kind]}</h1><form data-form novalidate>${input('name', cur.kind === 'friend' ? 'Friend\'s name' : 'Genre name', f.name)}
+    ${cur.kind === 'genre' ? `<div class="field" data-field="metal">${tick('metal', 'This is a metal genre', f.metal)}<p class="error" role="alert" hidden></p></div><p class="note">The list has ${metal} of up to ${MAX_METAL} metal genres.</p>` : ''}${ends(cur.kind === 'friend' ? 'Save friend' : 'Save genre')}</form>`;
+}
+// "3 gigs", or "2 bands" for a genre: what a new name would change.
+const howMany = (st, id) => st === 'genres' ? plural(M.bandsWithGenre(app.state, id).length, 'band') : plural(M.gigsUsing(app.state, st, id).size, 'gig');
 function renameHtml() {
-  const n = M.gigsUsing(app.state, cur.store, cur.target).size;
-  return `<h1>Rename everywhere</h1><p class="note">This changes the ${WORD[cur.store]} “${esc(cur.form.from)}” on every gig that uses it: ${plural(n, 'gig')}. The old name is remembered, so a later import still recognises it.</p>
+  return `<h1>Rename everywhere</h1><p class="note">This changes the ${WORD[cur.store]} “${esc(cur.form.from)}” on every ${cur.store === 'genres' ? 'band that has it' : cur.store === 'friends' ? 'gig they are on' : 'gig that uses it'}: ${howMany(cur.store, cur.target)}. The old name is remembered, so a later import still recognises it.</p>
     <form data-form novalidate>${input('name', 'New name', cur.form.name)}${ends('Next')}</form>`;
 }
 
@@ -155,7 +172,8 @@ function setPath(path, v) {
 const namesFor = st => st === 'types' ? M.usedTypes(app.state) : M.usedNames(app.state, st).map(r => r.name).filter(n => st !== 'venues' || n !== 'Unknown venue');
 function showSuggestions(el) {
   const ul = $('#s-' + el.dataset.path); if (!ul) return;
-  const found = M.suggest(namesFor(el.dataset.suggest), el.value).filter(n => n !== el.value);
+  const taken = el.dataset.suggest === 'friends' ? cur.form.friends.map(f => f.t) : [];
+  const found = M.suggest(namesFor(el.dataset.suggest).filter(n => !taken.includes(n)), el.value).filter(n => n !== el.value || el.dataset.suggest === 'friends');
   ul.innerHTML = found.map(n => `<li role="option"><button type="button" tabindex="-1" data-pick="${esc(n)}">${esc(n)}</button></li>`).join('');
   ul.hidden = !found.length; el.setAttribute('aria-expanded', String(!!found.length));
 }
@@ -170,8 +188,10 @@ export function formInput(e) {
   keepDraft();
 }
 export function formKey(e) {
-  if (!cur || e.key !== 'Enter' || !e.target.dataset?.path || cur.kind === 'rename') return;
-  e.preventDefault();                                             // Enter moves on; only the Save button saves
+  if (!cur || e.key !== 'Enter' || !e.target.dataset?.path || ['rename', 'friend', 'genre'].includes(cur.kind)) return;
+  e.preventDefault();
+  if (e.target.dataset.path === 'friendTyped' && text(e.target.value)) { hideSuggestions(); takeFriend(cur); return; }
+                                             // Enter moves on; only the Save button saves
   hideSuggestions();
   const all = [...document.querySelectorAll('[data-form] input, [data-form] select')]; all[all.indexOf(e.target) + 1]?.focus();
 }
@@ -182,10 +202,13 @@ export function formFocusOut(e) {
 export async function formClick(e) {
   if (!cur) return;
   const q = s => e.target.closest(s), f = cur.form;
-  const pick = q('[data-pick]'), where = q('[data-where]'), rem = q('[data-remove-band]');
+  const pick = q('[data-pick]'), where = q('[data-where]'), rem = q('[data-remove-band]'), drop = q('[data-drop-friend]');
   if (pick) {
     const el = pick.closest('.field').querySelector('input');
     el.value = pick.dataset.pick; setPath(el.dataset.path, el.value); hideSuggestions(); keepDraft();
+    if (el.dataset.path === 'friendTyped') await takeFriend(cur);
+  } else if (q('[data-add-friend]')) { hideSuggestions(); if (await takeFriend(cur, true)) $('#f-friendTyped')?.focus();
+  } else if (drop) { f.friends.splice(+drop.dataset.dropFriend, 1); redraw(); keepDraft(); $('#f-friendTyped').focus();
   } else if (where && where.dataset.where !== f.where) {
     f.where = where.dataset.where;
     if (!cur.target && !f.headTouched && f.bands[0]) f.bands[0].headliner = f.where === 'venue';   // only a non-festival gig starts with a headliner
@@ -235,10 +258,34 @@ async function settleNames(find) {
   return choices;
 }
 
+// Moves the name typed under "Who came?" onto the gig, after any question about it. The friends list itself changes only
+// when the gig is saved. Returns false if the name can't be used or the question was dismissed.
+async function takeFriend(c, wanted = false) {
+  const f = c.form, name = text(f.friendTyped);
+  if (!name && !wanted) return true;
+  const problem = M.friendProblem(name);
+  if (problem) { showProblems([{ field: 'friendTyped', message: problem }]); return false; }
+  const chip = await settleFriend(name);
+  if (!chip || cur !== c) return false;
+  if (f.friends.some(x => (chip.id && x.id === chip.id) || keyOf(x.t) === keyOf(chip.t))) toast(`${chip.t} is already on this gig`); else f.friends.push(chip);
+  f.friendTyped = ''; redraw(); keepDraft();
+  return true;
+}
+// Finds who a typed name means: { id, t }, { t, isNew } or null to go back to typing.
+async function settleFriend(name) {
+  const key = `friends:${keyOf(name)}`, c = M.checkName(app.state, 'friends', name), was = c.matches?.[0];
+  if (c.status === 'existing') return { id: was.id, t: was.name };
+  if (c.status === 'new') return { id: null, t: name, isNew: true };
+  if (c.status === 'deleted') return await ask(`Restore ${was.name}?`, `<p>${esc(was.name)} is in Recently deleted. Restoring puts them back on ${howManyLinks(was.id)}.</p><p>If this is someone else, use a different name, such as “${esc(name)} B”.</p>`, [{ label: `Restore ${was.name}`, value: true, primary: true }, { label: 'Use a different name', value: null }]) ? { id: was.id, t: was.name, restore: true } : null;
+  const choices = await settleNames(ch => ch[key] ? [] : [{ key, store: 'friends', typed: name, ...c }]);
+  return !choices ? null : choices[key] === 'new' ? { id: null, t: name, isNew: true } : { id: choices[key], t: app.state.friends.get(choices[key]).name };
+}
+const howManyLinks = id => plural([...app.state.gigs.values()].filter(g => !g.deletedAt && g.friendIds?.includes(id)).length, 'gig');
+
 export async function submitForm() {
   const c = cur; if (!c || c.saving || c.busy) return;
   c.busy = true;
-  try { await (c.kind === 'gig' ? submitGig(c) : c.kind === 'shirt' ? submitShirt(c) : submitRename(c)); } finally { c.busy = false; }
+  try { await (c.kind === 'gig' ? submitGig(c) : c.kind === 'shirt' ? submitShirt(c) : c.kind === 'rename' ? submitRename(c) : submitNew(c)); } finally { c.busy = false; }
 }
 
 class Changed extends Error {}
@@ -267,6 +314,7 @@ async function save(c, what, fn, done) {
 async function submitGig(c) {
   const f = c.form;
   const problems = M.gigProblems(f); showProblems(problems); if (problems.length) return;
+  if (!await takeFriend(c)) return;
   c.check = s => M.gigFingerprint(s, c.target);
   const was = JSON.parse(c.start);                                 // what the form held when it opened: no need to ask about that again
   if (isFarAhead(f.date, todayIso()) && f.date !== was.date && !await ask('Check the date', `<p>${fmt(f.date)} is more than two years away. Is that right?</p>`, [{ label: 'Yes, that\'s right', value: true, primary: true }, { label: 'Change it', value: null }])) return;
@@ -284,15 +332,33 @@ async function submitShirt(c) {
   const choices = await settleNames(ch => M.nameQuestions(app.state, { where: 'festival', festival: c.form.festival, bands: [] }, ch)); if (!choices) return;
   await save(c, 'The T-shirt', tx => M.saveShirt(tx, c.form, choices), () => { toast('T-shirt saved'); location.replace('#/tshirts'); });
 }
+async function submitNew(c) {
+  const isFriend = c.kind === 'friend', st = isFriend ? 'friends' : 'genres', name = text(c.form.name), found = M.checkName(app.state, st, name);
+  const problem = isFriend ? M.friendProblem(name) : !name ? 'Type a name.' : c.form.metal && M.metalCount(app.state) >= MAX_METAL ? M.TOO_MANY_METAL : '';
+  if (problem) return showProblems([{ field: problem === M.TOO_MANY_METAL ? 'metal' : 'name', message: problem }]);
+  if (found.status === 'existing') return showProblems([{ field: 'name', message: `${found.matches[0].name} is already on the list.${isFriend ? ' If this is someone else, use a different name, such as “Sam B”.' : ''}` }]);
+  showProblems([]);
+  let make;
+  if (isFriend) {
+    const f = await settleFriend(name); if (!f) return;
+    make = tx => M.friendFor(tx, f);
+  } else {
+    const key = `genres:${keyOf(name)}`, choices = await settleNames(ch => ch[key] || !found.matches ? [] : [{ key, store: st, typed: name, ...found }]); if (!choices) return;
+    make = tx => choices[key] && choices[key] !== 'new' ? choices[key] : M.addGenre(tx, name, c.form.metal);
+  }
+  await save(c, `The ${c.kind}`, make, id => { toast(isFriend ? 'Friend saved' : 'Genre saved'); location.replace(link(c.kind, id)); });
+}
 async function submitRename(c) {
   const name = text(c.form.name), rec = app.state[c.store].get(c.target), word = WORD[c.store];
   if (!rec) return showProblems([{ field: 'name', message: 'This has since been joined or removed.' }]);
   if (!name) return showProblems([{ field: 'name', message: 'Type a new name.' }]);
   if (name === rec.name) return showProblems([{ field: 'name', message: 'That is already its name.' }]);
   if (/^\?*$/.test(name) || keyOf(name) === keyOf('Unknown venue')) return showProblems([{ field: 'name', message: 'Choose a real name.' }]);
+  if (c.store === 'friends' && M.friendProblem(name)) return showProblems([{ field: 'name', message: 'Names can\'t contain commas.' }]);
   showProblems([]);
-  const n = plural(M.gigsUsing(app.state, c.store, c.target).size, 'gig'), found = M.checkName(app.state, c.store, name, c.target);
+  const n = howMany(c.store, c.target), found = M.checkName(app.state, c.store, name, c.target);
   let into = found.status === 'existing' ? found.matches[0] : null;
+  if (found.status === 'deleted') return showProblems([{ field: 'name', message: `${found.matches[0].name} is in Recently deleted. Restore them first, or choose a different name.` }]);
   if (found.status === 'similar') {
     const v = await ask(`Did you mean ${found.matches[0].name}?`, `<p>There is already a ${word} called ${esc(found.matches[0].name)}. You typed “${esc(name)}”.</p>`,
       [{ label: `Yes, join with ${found.matches[0].name}`, value: 'join', primary: true }, { label: `No, use “${name}”`, value: 'new' }]);
@@ -305,9 +371,8 @@ async function submitRename(c) {
     : await ask(`${n} will change`, `<p>“${esc(rec.name)}” will become “${esc(name)}” everywhere.</p>`, [{ label: 'Rename everywhere', value: true, primary: true }, { label: 'Cancel', value: null }]);
   if (!ok) return;
   c.check = s => s[c.store].get(c.target)?.name || 'gone'; c.base = rec.name;
-  const kind = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'city' }[c.store];
   await save(c, 'The new name', tx => into && tx.get(c.store, into.id) ? M.joinRecords(tx, c.store, c.target, into.id) : M.renameRecord(tx, c.store, c.target, name),
-    id => { toast(into ? 'Joined' : 'Renamed'); location.replace(link(kind, id)); });
+    id => { toast(into ? 'Joined' : 'Renamed'); location.replace(link(PAGE[c.store], id)); });
 }
 
 // ---------- deleting ----------

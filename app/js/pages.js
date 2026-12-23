@@ -2,15 +2,19 @@
 import { app } from './app.js';
 import { APP_NAME } from './config.js';
 import { fmt, todayIso, until, isoDay, daysBetween, LONG_MONTHS, UNKNOWN_VENUE, keyOf } from './core/names.js';
-import { rowsOf, recentlyDeleted } from './core/model.js';
+import { rowsOf, recentlyDeleted, genreList } from './core/model.js';
 import * as V from './core/views.js';
-import { esc, num, plural, link, bars, list, section, tiles, fold } from './ui.js';
+import { esc, num, plural, link, bars, list, section, tiles, fold, genreOptions } from './ui.js';
 import { reportView } from './reports.js';
 
-export const ui = { filters: V.noFilters(), query: '', limit: 100 };
+export const ui = { filters: V.noFilters(), query: '', limit: 100, view: 'bands', pick: null };
 const past = () => V.pastRows(app.state, todayIso());
 const future = () => V.futureRows(app.state, todayIso());
-const filtered = () => V.filterRows(app.state, past(), ui.filters);
+function filtered() {
+  const g = ui.filters.genre;
+  if (g && g !== 'metal' && g !== 'none' && !app.state.genres.has(g)) ui.filters.genre = '';       // it has since been joined or deleted
+  return V.filterRows(app.state, past(), ui.filters);
+}
 const filtering = () => Object.values(ui.filters).some(Boolean);
 const more = left => left > 0 ? `<button class="more" data-more>Show more (${num(left)} left)</button>` : '';
 const KIND = { band: ['bandId', 'bands'], venue: ['venueId', 'venues'], city: ['cityId', 'cities'], festival: ['festivalId', 'festivals'] };
@@ -36,7 +40,7 @@ function filterBar() {
   const rows = past(), byName = (a, b) => a[1].localeCompare(b[1]);
   const types = [...new Set(rows.map(r => r.type).filter(Boolean))].map(t => [t, t]).sort(byName), cities = [...new Map(rows.filter(r => r.cityId).map(r => [r.cityId, r.city]))].sort(byName);
   return `<div class="filters">${opts('year', 'All years', [...new Set(rows.map(r => r.date.slice(0, 4)))].reverse().map(y => [y, y]))}${opts('type', 'All types', types)}${opts('city', 'All cities', cities)}
-    ${opts('role', 'All bands', V.ROLES)}${filtering() ? '<button data-clear>Clear</button>' : ''}</div>`;
+    ${opts('genre', 'All genres', [['metal', 'All metal'], ...genreList(app.state).filter(g => ui.filters.genre === g.id || rows.some(r => r.genreId === g.id)).map(g => [g.id, g.name]), ['none', 'No genre yet']])}${opts('role', 'All bands', V.ROLES)}${filtering() ? '<button data-clear>Clear</button>' : ''}</div>`;
 }
 
 const welcome = () => `<div class="welcome"><img src="icons/icon-192.png" alt="" width="96" height="96"><h1>${APP_NAME}</h1>
@@ -44,7 +48,7 @@ const welcome = () => `<div class="welcome"><img src="icons/icon-192.png" alt=""
   <a class="button primary" href="#/add">Add your first gig</a>
   <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
   <label class="button" tabindex="0">Restore a backup<input type="file" data-restore hidden></label>
-  <p class="note">Everything stays on this device. On iPhone, add the app to your Home Screen <em>before</em> you start.</p></div>`;
+  <p class="note">Your diary stays on this device. The one exception is Suggest genres: if you start it, it sends band names to MusicBrainz. On iPhone, add the app to your Home Screen <em>before</em> you start.</p></div>`;
 
 function home() {
   if (!rowsOf(app.state).length) return welcome();
@@ -74,10 +78,10 @@ function directory(kind, title) {
 }
 
 function search() {
-  const found = V.search(filtered(), future(), ui.query), bar = filtering() ? filterBar() : '';
-  if (!found) return bar + '<p class="empty">Search bands, venues, places, festivals, notes or dates.</p>';
+  const found = V.search(filtered(), future(), ui.query, app.state), bar = filtering() ? filterBar() : '';
+  if (!found) return bar + '<p class="empty">Search bands, friends, genres, venues, places, festivals, notes or dates.</p>';
   const hits = (title, kind, a) => section(title, a.length ? list(a.slice(0, 15).map(i => ({ href: link(kind, i.id), title: i.name, side: i.n }))) : '');
-  const out = (found.upcoming.length ? section('Upcoming', gigList(found.upcoming, 1)) : '') + hits('Bands', 'band', found.bands) + hits('Venues', 'venue', found.venues) +
+  const out = (found.upcoming.length ? section('Upcoming', gigList(found.upcoming, 1)) : '') + hits('Friends', 'friend', found.friends) + hits('Genres', 'genre', found.genres) + hits('Bands', 'band', found.bands) + hits('Venues', 'venue', found.venues) +
     hits('Festivals', 'festival', found.festivals) + hits('Places', 'city', found.cities) + section('Dates and notes', found.other.length ? gigList(found.other) : '');
   return bar + (out || '<p class="empty">Nothing matches.</p>');
 }
@@ -90,14 +94,15 @@ function detail(kind, id) {
   const coming = soon.length ? section('Coming up', gigList(soon, 1)) : '';
   const rename = !rec ? '' : rec.name === UNKNOWN_VENUE ? '<p class="note">This stands for every gig with no venue recorded. To fix one, edit that gig.</p>'
     : `<a class="button" href="${link('rename', KIND[kind][1], id)}">Rename everywhere</a>${rec.oldNames?.length ? `<p class="note">Also known as: ${esc(rec.oldNames.join(', '))}</p>` : ''}`;
-  if (!rows.length) return `<h1>${esc(name)}</h1>${coming}${rename}`;
+  const genre = kind === 'band' ? `<div class="field"><label for="band-genre">Genre</label><select id="band-genre" data-set-genre="${esc(id)}">${genreOptions(genreList(app.state), rec.genreId || '', 'No genre yet')}</select></div>` : '';
+  if (!rows.length) return `<h1>${esc(name)}</h1>${genre}${coming}${rename}`;
   const first = rows[0], last = rows.at(-1), gigs = V.gigCount(rows), heads = V.headCount(rows);
   let html = `<h1>${esc(name)}</h1>`;
   if (kind === 'band') {
     const mates = V.sameBill(past(), id), span = daysBetween(first.date, last.date);
     html += tiles([[gigs, gigs === 1 ? 'gig' : 'gigs'], [heads, 'headlining'], [V.uniq(rows, 'venueId'), 'venues & stages']]) +
       `<p class="note">First ${fmt(first.date)} · Last ${fmt(last.date)}${gigs > 1 ? ` · ${(span / 365.25).toFixed(1)} years apart` : ''}${rows.some(r => r.shirt === 'Y') ? ' · You have the band T-shirt' : ''}</p>` +
-      coming + section('Every time', gigList(rows)) + section('Often on the same bill', mates.length ? bars(mates.map(m => ({ ...m, href: link('band', m.id) }))) : '', 'Shared non-festival gigs');
+      genre + coming + section('Every time', gigList(rows)) + section('Often on the same bill', mates.length ? bars(mates.map(m => ({ ...m, href: link('band', m.id) }))) : '', 'Shared non-festival gigs');
   } else {
     html += tiles([[gigs, gigs === 1 ? 'gig' : 'gigs'], [heads, heads === 1 ? 'headline set' : 'headline sets'], [V.uniq(rows, 'bandId'), 'bands'], [V.uniq(rows, 'date'), 'days']], 'four') +
       `<p class="note">First ${fmt(first.date)} · Last ${fmt(last.date)}</p>` +
@@ -130,8 +135,9 @@ function gigPage(id) {
   return `<h1>${esc(V.placeOf(r))}</h1><p class="note">${new Date(r.date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long' })} ${fmt(r.date)}${gig.type ? ` · ${esc(gig.type)}` : ''}${r.date >= today ? ` · <b>${until(r.date, today)}</b>` : ''}</p>
     <div class="chips">${chips}</div>${V.festivalShirts(app.state).has(V.edition(r)) ? '<p class="note">You have a festival T-shirt from this one.</p>' : ''}${section(plural(rows.length, 'band'), list(rows.map(x => ({
       href: link('band', x.bandId), title: x.band,
-      sub: [x.headliner ? '★ Headliner' : '', x.festival ? x.venue : '', x.intl ? 'International' : '', x.shirt === 'Y' ? 'Band T-shirt' : '', x.city !== city ? x.city || 'No city' : '', x.type !== (gig.type || '') ? x.type || 'No type' : '', x.notes !== x.festival ? x.notes : ''].filter(Boolean).join(' · ')
+      sub: [x.headliner ? '★ Headliner' : '', x.festival ? x.venue : '', x.genre, x.intl ? 'International' : '', x.shirt === 'Y' ? 'Band T-shirt' : '', x.city !== city ? x.city || 'No city' : '', x.type !== (gig.type || '') ? x.type || 'No type' : '', x.notes !== x.festival ? x.notes : ''].filter(Boolean).join(' · ')
     }))))}
+    ${r.friends.length ? `<h2>Who came</h2><div class="chips">${r.friends.map((n, i) => `<a href="${link('friend', r.friendIds[i])}">${esc(n)}</a>`).join('')}</div>` : ''}
     <div class="pair"><a class="button primary" href="${link('edit', id)}">Edit</a><button class="danger" data-delete-gig="${esc(id)}">Delete</button></div>`;
 }
 
@@ -139,8 +145,11 @@ function statsPage() {
   const rows = filtered();
   if (!rows.length) return `<h1>Stats</h1>${filterBar()}<p class="empty">${filtering() ? 'Nothing matches these filters.' : 'No past gigs yet.'}</p>`;
   const s = V.stats(rows), to = kind => i => ({ ...i, href: link(kind, i.id) }), range = x => `${fmt(x.from)} → ${fmt(x.to)}`;
+  const people = V.friendCounts(app.state, rows).filter(f => f.n), byGenre = V.genreStats(app.state, rows);
+  const genreTable = byGenre.some(g => g.id !== 'none') ? `<table class="compare numbers"><tr><th>Genre</th><th>Gigs</th><th>Bands</th><th>Sets</th></tr>${byGenre.map(g => `<tr><th><a href="${link('genre', g.id)}">${esc(g.name)}</a></th><td>${num(g.gigs)}</td><td>${num(g.bands)}</td><td>${num(g.sets)}</td></tr>`).join('')}</table>` : '';
   return `<h1>Stats</h1>${filterBar()}` +
     tiles([[`${s.once}%`, 'of bands seen only once'], [`${s.international}%`, 'of sets international'], [s.bandsPerShow, 'bands per show']]) +
+    section('Genres', genreTable, 'A gig counts once for each genre that played') + section('Friends', people.length ? bars(people.map(to('friend'))) : '', 'Gigs together') +
     section('Top venues', s.venues.length ? bars(s.venues.map(to('venue'))) : '', 'Gigs, excluding festivals') +
     section('Festivals', s.festivals.length ? bars(s.festivals.map(to('festival'))) : '', 'Days attended') +
     section('Gig types', s.types.length ? bars(s.types.map(({ name, n }) => ({ name, n }))) : '', 'Gigs') +
@@ -207,9 +216,9 @@ function check() {
 
 function deleted() {
   const items = recentlyDeleted(app.state, todayIso());
-  const what = i => i.store === 'shirts' ? [`${i.shirt.festival} ${i.shirt.year} T-shirt`, i.shirt.description]
+  const what = i => i.store === 'friends' ? [i.friend, `Friend, on ${plural(i.gigs, 'gig')}`] : i.store === 'shirts' ? [`${i.shirt.festival} ${i.shirt.year} T-shirt`, i.shirt.description]
     : i.store === 'gigs' ? [`${i.rows[0] ? V.placeOf(i.rows[0]) : 'Gig'}, ${fmt(i.date)}`, i.rows.map(r => r.band).join(', ')] : [i.rows[0].band, `Removed from ${V.placeOf(i.rows[0])}, ${fmt(i.date)}`];
-  return `<h1>Recently deleted</h1><p class="note">Deleted gigs, bands and T-shirts can be restored for 30 days. After that the details are removed.</p>
+  return `<h1>Recently deleted</h1><p class="note">Deleted gigs, bands, T-shirts and friends can be restored for 30 days. After that the details are removed.</p>
     ${items.length ? `<ul class="plain rows">${items.map(i => { const [a, b] = what(i); return `<li><span><b>${esc(a)}</b><small>${esc([b, `${plural(i.left, 'day')} left`].filter(Boolean).join(' · '))}</small></span><button class="small" data-restore-item="${i.store}:${esc(i.id)}" aria-label="Restore ${esc(a)}">Restore</button></li>`; }).join('')}</ul>` : '<p class="empty">Nothing here.</p>'}`;
 }
 

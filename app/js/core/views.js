@@ -1,6 +1,6 @@
 // What the pages show: filters, lists, stats and search. No screen code, so it can be checked against Gig Log.
 import { keyOf, fmt, daysBetween, MONTHS, UNKNOWN_VENUE } from './names.js';
-import { rowsOf, shirtsOf } from './model.js';
+import { rowsOf, shirtsOf, liveFriends, genreList } from './model.js';
 
 export function group(rows, fn) {
   const m = new Map();
@@ -34,16 +34,30 @@ export function allFestivalShirts(state) {
 }
 
 export const ROLES = [['head', 'Headliners'], ['intl', 'International'], ['local', 'Not international'], ['shirt', 'Band T-shirt'], ['festshirt', 'Festival T-shirt']];
-export const noFilters = () => ({ year: '', type: '', city: '', role: '' });
+// which: a genre's id, "metal" for all of them together, or "none".
+export const inGenre = (r, which) => which === 'metal' ? r.metal : which === 'none' ? !r.genreId : r.genreId === which;
+export const noFilters = () => ({ year: '', type: '', city: '', role: '', genre: '' });
 export function filterRows(state, rows, f) {
   const shirts = f.role === 'festshirt' && festivalShirts(state);
   const role = shirts ? r => shirts.has(edition(r)) : { head: r => r.headliner, intl: r => r.intl, local: r => !r.intl, shirt: r => r.shirt === 'Y' }[f.role] || (() => true);
-  return rows.filter(r => (!f.year || r.date.startsWith(f.year)) && (!f.type || r.type === f.type) && (!f.city || r.cityId === f.city) && role(r));
+  return rows.filter(r => (!f.year || r.date.startsWith(f.year)) && (!f.type || r.type === f.type) && (!f.city || r.cityId === f.city) && (!f.genre || inGenre(r, f.genre)) && role(r));
 }
 
 export function totals(rows) {
   return { gigs: gigCount(rows), headlineSets: headCount(rows), bands: uniq(rows, 'bandId'), sets: rows.length, venues: uniq(rows, 'venueId'), festivals: uniq(rows, 'festivalId'), places: uniq(rows, 'cityId') };
 }
+
+// ---------- friends and genres ----------
+// Rows for gigs that all of these friends (how: "and"), or any of them ("or"), were at. Others may have been there too.
+export const withFriends = (rows, ids, how = 'and') => ids.length ? rows.filter(r => how === 'or' ? ids.some(id => r.friendIds.includes(id)) : ids.every(id => r.friendIds.includes(id))) : [];
+// Every friend on the list, with their number of gigs in these rows. Most gigs first.
+export const friendCounts = (state, rows) => liveFriends(state).map(f => ({ id: f.id, name: f.name, n: gigCount(withFriends(rows, [f.id])) })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+// Gigs, bands and sets for all metal together, then each genre in use, then bands with no genre yet.
+export function genreStats(state, rows) {
+  const line = (id, name, metal = false) => { const rs = rows.filter(r => inGenre(r, id)); return { id, name, metal, gigs: gigCount(rs), bands: uniq(rs, 'bandId'), sets: rs.length }; };
+  return [line('metal', 'Metal (all)'), ...genreList(state).map(g => line(g.id, g.name, g.metal)), line('none', 'No genre yet')].filter(x => x.sets);
+}
+
 // Newest first, with quiet years in between shown as 0.
 export function perYear(rows, counter) {
   const years = group(rows, r => r.date.slice(0, 4)), out = [];
@@ -51,11 +65,14 @@ export function perYear(rows, counter) {
   return out;
 }
 
-export function search(rows, future, typed) {
+export function search(rows, future, typed, state) {
   const q = typed.toLowerCase().trim();
   if (!q) return null;
   const names = f => top(rows, f).filter(i => i.name.toLowerCase().includes(q));
+  const inUse = new Set([...rows, ...future].map(r => r.genreId)), has = i => i.name.toLowerCase().includes(q);
   return {
+    friends: friendCounts(state, rows).filter(has),
+    genres: genreList(state).filter(g => inUse.has(g.id)).filter(has).map(g => ({ id: g.id, name: g.name, n: gigCount(rows.filter(r => r.genreId === g.id)) })),
     bands: names('bandId'), venues: names('venueId'), festivals: names('festivalId'), cities: names('cityId'),
     other: rows.filter(r => r.notes.toLowerCase().includes(q) || fmt(r.date).toLowerCase().includes(q)),
     upcoming: future.filter(r => [r.band, r.venue, r.city, r.festival, r.notes, fmt(r.date)].some(v => v.toLowerCase().includes(q)))

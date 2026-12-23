@@ -10,15 +10,20 @@ import { $, esc, plural, ask, toast, closeDialog } from './ui.js';
 import { PAGES, SEARCHABLE, ui } from './pages.js';
 import * as forms from './forms.js';
 import * as files from './files.js';
+import { LIST_PAGES, LIST_ACTIONS, listInput } from './lists.js';
+import { LOOKUP_PAGES, LOOKUP_ACTIONS, CREDIT, lookupInput, reloadLookup, otherWindowLookup } from './lookup.js';
 
-const FORMS = ['add', 'edit', 'shirt', 'rename'];
+const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES };
+const FORMS = ['add', 'edit', 'shirt', 'rename', 'newfriend', 'newgenre'];
 const where = () => location.hash.slice(2).split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } });
 let shownOn = '', lastPage = '', updateReady = null;
 
+// "3 gigs and 20 band genres", or "" if only smaller things changed.
+const whatChanged = s => [s.gigs ? plural(s.gigs, 'gig') : '', s.bands ? plural(s.bands, 'band genre') : ''].filter(Boolean).join(' and ');
 function reminder() {
   const s = backupStatus(app.state.meta, todayIso());
   if (!s.due) return '';
-  const what = s.gigs ? `${plural(s.gigs, 'gig')} changed` : 'Something has changed';
+  const what = whatChanged(s) ? `${whatChanged(s)} changed` : 'Something has changed';
   return `<div class="banner" role="region" aria-label="Backup reminder"><b>Time for a backup</b><p>${what} ${s.never ? 'and you have no backup yet' : 'since your last backup'}. Keep the file off this phone, such as in OneDrive or Google Drive, so you can get everything back if the phone is lost.</p>
     <div class="pair"><button class="button primary" data-backup>Save a backup</button><button class="button" data-snooze>Not now</button></div></div>`;
 }
@@ -27,12 +32,12 @@ function morePage() {
   const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
   const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
   return `<h1>More</h1>
-    <section><h2>Look things up</h2><ul class="list">${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
+    <section><h2>Look things up</h2><ul class="list">${item('#/friends', 'Friends', plural(M.liveFriends(s).length, 'friend'))}${item('#/genres', 'Genres', 'Set, suggest and look up by genre')}${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
     <section><h2>Spreadsheet</h2>
       <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
       <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}
       <p class="note">You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.</p></section>
-    <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}.` : 'No backup yet.'} ${st.changed ? `${st.gigs ? plural(st.gigs, 'gig') + ' changed since' : 'Something has changed since'}${b ? ' then' : ' the start'}.` : has ? 'Nothing has changed since.' : ''}</p>
+    <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}.` : 'No backup yet.'} ${st.changed ? `${whatChanged(st) ? `${whatChanged(st)} changed since` : 'Something has changed since'}${b ? ' then' : ' the start'}.` : has ? 'Nothing has changed since.' : ''}</p>
       <button class="button primary" data-backup>Save a backup</button>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
       <label class="button" tabindex="0">Restore a backup<input type="file" data-restore hidden></label>
       <p class="note">A backup holds everything. Copy it off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.</p></section>
@@ -42,7 +47,7 @@ function morePage() {
       ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}</section>
     <section><h2>Install on your phone</h2><ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul></section>
     <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>
-    <p class="note">${APP_NAME} ${esc(VERSION)}. Nothing you enter leaves this device unless you save or share it.</p>`;
+    <p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.</p>${CREDIT}`;
 }
 
 // ---------- drawing ----------
@@ -51,7 +56,7 @@ function render() {
   shownOn = todayIso();
   const focusSearch = page === 'search' && lastPage !== 'search';
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
-  $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'more' ? morePage() : (PAGES[page] || PAGES.home)(a));
+  $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'more' ? morePage() : (SHOW[page] || SHOW.home)(a, b));
   banners(form || page === 'import');
   $('#add').hidden = form || page === 'import';
   document.querySelectorAll('nav a').forEach(x => { const on = x.dataset.page === (page || 'home'); x.classList.toggle('active', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
@@ -64,27 +69,29 @@ function banners(quiet) {
 }
 // Redraws what is on screen after something changed, but never while someone is typing in a form.
 function redraw() { if (!forms.formOpen()) { const y = scrollY; render(); scrollTo(0, y); } }
-const redrawResults = () => { const [page = 'home', a = ''] = where(); $('#view').innerHTML = (PAGES[page] || PAGES.home)(a); };
+const redrawResults = () => { const [page = 'home', a = '', b = ''] = where(); $('#view').innerHTML = (SHOW[page] || SHOW.home)(a, b); };
 
 // ---------- events ----------
 addEventListener('hashchange', () => {
   closeDialog(); forms.leaveForm();
-  const [page] = where(), stay = page === 'calendar' && lastPage === 'calendar';
+  const [page] = where(), stay = ['calendar', 'together'].includes(page) && lastPage === page, on = document.activeElement?.dataset;
   if (page !== 'import' && lastPage === 'import') files.cancelImport();
-  ui.query = ''; ui.limit = 100; render(); if (!stay) scrollTo(0, 0);
+  if (page !== 'addto') ui.pick = null;
+  ui.query = ''; ui.limit = 100; ui.view = 'bands'; render(); if (!stay) scrollTo(0, 0);
+  if (stay && on) for (const k of ['with', 'how']) if (on[k]) $(`[data-${k}="${CSS.escape(on[k])}"]`)?.focus();     // the ticks were just redrawn
 });
 addEventListener('gigs:redraw', redraw);
 const goMonth = key => location.replace(`#/calendar/${key}`);
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else forms.formInput(e);
+  if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else { forms.formInput(e); listInput(e); }
 });
 document.addEventListener('change', e => {
   const t = e.target, file = t.files?.[0];
   if (file) { t.value = ''; if ('import' in t.dataset) files.openImport(file); if ('restore' in t.dataset) files.openRestore(file); return; }
   if (t.dataset.calpart) { const [y, m] = ['y', 'm'].map(p => $(`[data-calpart=${p}]`).value); goMonth(`${y}-${m}`); }
   if (t.dataset.filter) { ui.filters[t.dataset.filter] = t.value; ui.limit = 100; redrawResults(); }
-  files.importInput(t);
+  files.importInput(t); lookupInput(t); listInput(e);
 });
 document.addEventListener('keydown', e => {
   forms.formKey(e);
@@ -94,6 +101,7 @@ document.addEventListener('focusout', forms.formFocusOut);
 document.addEventListener('submit', e => { e.preventDefault(); forms.submitForm(); });
 
 const ACTIONS = {
+  ...LIST_ACTIONS, ...LOOKUP_ACTIONS,
   clear: () => { ui.filters = V.noFilters(); redrawResults(); },
   more: () => { ui.limit += 200; redrawResults(); },
   startFresh: () => { forms.startFresh(); render(); },
@@ -128,14 +136,14 @@ $('#back').addEventListener('click', () => history.length > 1 ? history.back() :
 // ---------- keeping up to date ----------
 async function catchUp() {
   if (!app.ready || document.hidden) return;
-  try { if (await refresh()) { if (!files.importStale()) redraw(); } } catch { /* try again next time */ }
+  try { if (await refresh()) { await reloadLookup(); if (!files.importStale()) redraw(); } } catch { /* try again next time */ }
   if (shownOn !== todayIso()) newDay();
 }
 async function newDay() {
   await tidy(); redraw(); if (forms.formOpen()) shownOn = todayIso();
 }
 const tidy = async () => { try { const probe = new M.Tx(app.state); if (M.purge(probe)) await change(tx => { M.purge(tx); }); } catch { /* next time */ } };
-onOtherWindow(catchUp);
+onOtherWindow(e => String(e.data).startsWith('lookup') ? otherWindowLookup(e.data === 'lookup-running') : catchUp());
 document.addEventListener('visibilitychange', catchUp);
 setInterval(() => { if (app.ready && shownOn !== todayIso()) newDay(); }, 20000);    // left open overnight
 store.whenOutdated(() => { $('#banners').innerHTML = '<div class="banner"><b>Close and reopen the app to finish updating.</b></div>'; });
@@ -151,10 +159,11 @@ function watchForUpdates() {
 
 (async () => {
   try { await reload(); } catch (e) {
-    $('#view').innerHTML = `<h1>${APP_NAME} can't open its records</h1><p>${esc(e.message)}</p><p>Close every ${APP_NAME} window and open it again. Private browsing can also cause this.</p>`;
+    $('#view').innerHTML = `<h1>${APP_NAME} can't open its records</h1><p>${esc(e.message)}</p><p>Close every ${APP_NAME} window and open it again. ${e instanceof store.UpdateFailed ? 'If this keeps happening, free up some space on the phone first. Don\'t clear this site\'s data: that would delete your records.' : 'Private browsing can also cause this.'}</p>`;
     return;
   }
   app.ready = true;
+  await reloadLookup();
   await tidy();
   render();
   if (M.rowsOf(app.state).length) protectStorage().then(() => { if (where()[0] === 'more') redraw(); });
