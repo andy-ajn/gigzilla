@@ -1,9 +1,9 @@
 ---
 id: REQ-005
 title: A Friends area beside Gigs, Venues and Bands
-status: draft
+status: in-build
 created: 2026-12-24
-approved:
+approved: 2026-12-24
 release:
 issue:
 ---
@@ -87,3 +87,4 @@ None.
 ## History
 
 - 2026-12-24: Drafted. Numbered REQ-005 because the product brief already uses REQ-003 and REQ-004 for later work.
+- 2026-12-24: Approved by Andy.
