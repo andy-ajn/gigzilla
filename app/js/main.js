@@ -32,7 +32,7 @@ function morePage() {
   const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
   const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
   return `<h1>More</h1>
-    <section><h2>Look things up</h2><ul class="list">${item('#/friends', 'Friends', plural(M.liveFriends(s).length, 'friend'))}${item('#/genres', 'Genres', 'Set, suggest and look up by genre')}${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
+    <section><h2>Look things up</h2><ul class="list">${item('#/genres', 'Genres', 'Set, suggest and look up by genre')}${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
     <section><h2>Spreadsheet</h2>
       <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
       <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}

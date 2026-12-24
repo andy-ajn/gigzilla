@@ -1,7 +1,7 @@
 ---
 id: REQ-005
 title: A Friends area beside Gigs, Venues and Bands
-status: in-build
+status: verified
 created: 2026-12-24
 approved: 2026-12-24
 release:
@@ -77,7 +77,7 @@ Today is **23 December 2026**. **Sample B** is the made-up data in [REQ-002](REQ
 
 ## Risks
 
-- **Nine links in the bar.** Each link in the top row gets narrower, about 77 pixels instead of 96 on the S24+. A throwaway mock-up at 384 pixels wide fitted without cutting anything off. 320 pixels has not been tried.
+- **Nine links in the bar.** Each link in the top row gets narrower, about 77 pixels instead of 96 on the S24+. AC1 checks that nothing is cut off, and AC9 checks it on the phone.
 - **Filters are shared.** A year chosen on Bands also narrows Friends. This is how the other pages work, but it could look as if a friend has vanished. The chosen filter is highlighted and has a Clear button.
 
 ## Open questions
@@ -88,3 +88,4 @@ None.
 
 - 2026-12-24: Drafted. Numbered REQ-005 because the product brief already uses REQ-003 and REQ-004 for later work.
 - 2026-12-24: Approved by Andy.
+- 2026-12-24: Built and verified. All auto criteria pass. AC9 is for Andy to check on the phone.
