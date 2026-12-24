@@ -10,12 +10,12 @@ import { reportView } from './reports.js';
 export const ui = { filters: V.noFilters(), query: '', limit: 100, view: 'bands', pick: null };
 const past = () => V.pastRows(app.state, todayIso());
 const future = () => V.futureRows(app.state, todayIso());
-function filtered() {
+export function filtered() {
   const g = ui.filters.genre;
   if (g && g !== 'metal' && g !== 'none' && !app.state.genres.has(g)) ui.filters.genre = '';       // it has since been joined or deleted
   return V.filterRows(app.state, past(), ui.filters);
 }
-const filtering = () => Object.values(ui.filters).some(Boolean);
+export const filtering = () => Object.values(ui.filters).some(Boolean);
 const more = left => left > 0 ? `<button class="more" data-more>Show more (${num(left)} left)</button>` : '';
 const KIND = { band: ['bandId', 'bands'], venue: ['venueId', 'venues'], city: ['cityId', 'cities'], festival: ['festivalId', 'festivals'] };
 
@@ -34,7 +34,7 @@ export function gigList(rows, order = -1) {
   return list(items) + more(gigs.length - ui.limit);
 }
 
-function filterBar() {
+export function filterBar() {
   const opts = (key, label, values) => `<select data-filter="${key}" aria-label="${label}" class="${ui.filters[key] ? 'on' : ''}"><option value="">${label}</option>${values.map(([v, t]) =>
     `<option value="${esc(v)}" ${ui.filters[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const rows = past(), byName = (a, b) => a[1].localeCompare(b[1]);
@@ -57,9 +57,10 @@ function home() {
   if (!rows.length) return filterBar() + `<p class="empty">${filtering() ? 'Nothing matches these filters.' : 'No past gigs yet. A gig counts from the day after.'}</p>` + nextUp;
   const t = V.totals(rows), md = todayIso().slice(4), onDay = rows.filter(r => r.date.endsWith(md));
   const year = i => ({ ...i, href: i.id && link('year', i.id) });
+  const friends = V.friendCounts(app.state, rows), withYou = friends.filter(f => f.n).length;
   return filterBar() +
     tiles([[t.gigs, t.gigs === 1 ? 'gig' : 'gigs', '#/gigs'], [t.headlineSets, t.headlineSets === 1 ? 'headline set' : 'headline sets'], [t.bands, 'different bands', '#/bands'], [t.sets, t.sets === 1 ? 'set' : 'sets'],
-      [t.venues, 'venues & stages', '#/venues'], [t.festivals, t.festivals === 1 ? 'festival' : 'festivals', '#/festivals'], [t.places, t.places === 1 ? 'place' : 'places', '#/cities']], 'home') +
+      [t.venues, 'venues & stages', '#/venues'], [t.festivals, t.festivals === 1 ? 'festival' : 'festivals', '#/festivals'], [t.places, t.places === 1 ? 'place' : 'places', '#/cities'], ...(friends.length ? [[withYou, withYou === 1 ? 'friend' : 'friends', '#/friends']] : [])], friends.length ? 'home eight' : 'home') +
     `<p class="note">${fmt(rows[0].date)} to ${fmt(rows.at(-1).date)} · ${plural(new Set(rows.map(r => r.date)).size, 'day')} of live music · <a href="#/stats">More stats →</a></p>` +
     nextUp + section('On this day', onDay.length ? gigList(onDay) : '') +
     section('Most seen bands', bars(V.top(rows, 'bandId').slice(0, 10).map(b => ({ ...b, href: link('band', b.id) }))), 'Number of gigs') +
@@ -234,4 +235,4 @@ export const PAGES = {
   bands: () => directory('band', 'Bands'), venues: () => directory('venue', 'Venues'), festivals: () => directory('festival', 'Festivals'), cities: () => directory('city', 'Places'),
   ...Object.fromEntries(['band', 'venue', 'city', 'festival', 'year'].map(k => [k, id => detail(k, id)]))
 };
-export const SEARCHABLE = { bands: 'Find a band', venues: 'Find a venue or stage', festivals: 'Find a festival', cities: 'Find a place', search: 'Search everything' };
+export const SEARCHABLE = { bands: 'Find a band', venues: 'Find a venue or stage', festivals: 'Find a festival', cities: 'Find a place', friends: 'Find a friend', search: 'Search everything' };
