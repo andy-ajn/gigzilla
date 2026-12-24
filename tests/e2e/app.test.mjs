@@ -80,6 +80,17 @@ test('backup and restore bring everything back, theme included', async t => {
   await q.locator('main [data-import]').setInputFiles(await temp('zip.xlsx', Buffer.from('PK\x03\x04 not really'))); await q.getByText(/isn't a spreadsheet I can read/).waitFor();
 });
 
+test('the Edit link on T-shirts stays on one line beside a long description', async t => {
+  const { open } = await start(t); const p = await open(); await go(p, '#/shirt'); await p.getByLabel('Festival').fill('Saltbush Festival'); await p.getByLabel('Year').fill('2020');
+  await p.getByLabel('Description').fill('Black with the dates on the back and a very long line-up on the front'); await button(p, 'Save T-shirt').click();
+  const edit = p.locator('.shirts a'); await edit.waitFor();
+  for (const width of [320, 384]) {
+    await p.setViewportSize({ width, height: 832 });
+    const { lines, wide } = await edit.evaluate(a => { const r = document.createRange(); r.selectNodeContents(a); return { lines: r.getClientRects().length, wide: document.documentElement.scrollWidth }; });
+    assert.equal(lines, 1, `split at ${width}`); assert.ok(wide <= width);
+  }
+});
+
 test('left open overnight, today\'s gig moves into the totals', async t => {
   const { open, context } = await start(t); const p = await open('#/add'); await fillGig(p, { date: '2026-12-23', venue: 'Corner Arcade', bands: ['Glass Orchard'] }); await button(p, 'Save gig').click(); await p.getByText('Today', { exact: true }).waitFor();
   await go(p, '#/home'); await p.getByRole('heading', { name: 'Next up' }).waitFor(); await context.clock.runFor('12:30:00'); await p.locator('.tiles.home').waitFor(); assert.equal(await tile(p, 'gig'), '1');

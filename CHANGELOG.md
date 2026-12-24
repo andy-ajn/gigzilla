@@ -36,5 +36,6 @@ All notable changes to this app are listed here, newest first. The format follow
 
 ### Fixed
 
+- On T-shirts, the word Edit no longer splits over two lines beside a long description.
 - Choosing a spreadsheet or backup did nothing if the screen was redrawn while the file picker was open, such as when an app update arrived.
 - A file the phone can't open, such as one still in OneDrive, now gets its own message instead of "This isn't a spreadsheet".
