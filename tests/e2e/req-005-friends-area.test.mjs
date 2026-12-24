@@ -7,27 +7,14 @@ import * as B from './req-002-steps.mjs';
 const { go, button, viewText } = S, { rows, openFriend } = B;
 
 const EVERYONE = ['Alex Last together 19 Jan 2020 · 1 upcoming 3', 'Sam Last together 2 Jul 2022 3', 'Jordan 0'];
-const TOP = ['Home', 'Bands', 'Gigs', 'Venues', 'Friends'], BOTTOM = ['Upcoming', 'Calendar', 'Stats', 'More'];
 async function sample(t) { const app = await S.start(t), p = await app.open(); await B.sampleB(p); await B.addFriend(p, 'Jordan'); await go(p, '#/friends'); return { ...app, p }; }
 const filter = (p, key, choice) => p.locator(`[data-filter=${key}]`).selectOption(choice);
 const names = async p => (await rows(p)).map(x => x.replace(/ Last together.*?\d{4}| · \d+ upcoming/g, ''));
 
-test('req005_ac1_friendsIsInTheTopRowOfTheBar', async t => {
-  const { open, errors } = await S.start(t), p = await open();
-  for (const width of [320, 384]) {
-    await p.setViewportSize({ width, height: 832 });
-    for (const h of ['#/friends', '#/home', '#/bands', '#/gigs', '#/venues', '#/upcoming', '#/calendar', '#/stats', '#/more']) {
-      await go(p, h);
-      const links = await p.locator('nav a').evaluateAll(l => l.map(a => { const r = a.getBoundingClientRect(), w = document.createRange(); w.selectNodeContents(a); const x = w.getBoundingClientRect(); return { text: a.textContent, top: Math.round(r.top), left: x.left, right: x.right, height: x.height, fits: x.left >= r.left && x.right <= r.right }; }));
-      const tops = [...new Set(links.map(l => l.top))]; assert.equal(tops.length, 2, h);
-      const row = n => links.filter(l => l.top === tops[n]).sort((a, b) => a.left - b.left);
-      assert.deepEqual([row(0), row(1)].map(r => r.map(l => l.text)), [TOP, BOTTOM]);
-      for (const r of [row(0), row(1)]) r.forEach((l, i) => { assert.ok(l.fits, `${l.text} is cut off at ${width}`); assert.ok(l.height < 25, `${l.text} wraps at ${width}`); if (i) assert.ok(l.left - r[i - 1].right >= 4, `${r[i - 1].text} and ${l.text} are too close at ${width}`); });
-      assert.deepEqual(await p.locator('nav [aria-current=page]').allInnerTexts(), [h[2].toUpperCase() + h.slice(3)]);
-    }
-    assert.equal(Math.round((await p.locator('nav').boundingBox()).height), 89, 'as tall as when it had eight links');
-  }
-  await go(p, '#/home'); await p.locator('nav').getByRole('link', { name: 'Friends' }).click(); await p.getByRole('heading', { name: 'Friends', exact: true }).waitFor(); assert.deepEqual(errors, []);
+// The rest of AC1 described the two-row bar, which REQ-006 replaced. Its own tests cover the new one.
+test('req005_ac1_friendsIsInTheBottomBar', async t => {
+  const { open, errors } = await S.start(t), p = await open(), tabs = p.getByRole('navigation', { name: 'Main pages' });
+  await tabs.getByRole('link', { name: 'Friends' }).click(); await p.getByRole('heading', { name: 'Friends', exact: true }).waitFor(); assert.deepEqual(await tabs.locator('[aria-current=page]').allInnerTexts(), ['Friends']); assert.deepEqual(errors, []);
 });
 
 test('req005_ac2_ac3_theListAndFindAFriend', async t => {
@@ -60,9 +47,8 @@ test('req005_ac6_nobodyOnTheListYet', async t => {
   await B.addFriend(p, 'Alex'); await go(p, '#/friends'); assert.deepEqual(await rows(p), ['Alex 0']); assert.deepEqual(errors, []);
 });
 
-test('req005_ac7_moreNoLongerListsFriendsAndTheRestStillWorks', async t => {
+test('req005_ac7_everythingInTheFriendsAreaStillWorks', async t => {
   const { p, errors } = await sample(t);
-  await go(p, '#/more'); assert.equal(await p.locator('#view a', { hasText: 'Friends' }).count(), 0); assert.equal(await p.locator('#view a', { hasText: 'Genres' }).count(), 1);
   await go(p, '#/friends'); await p.getByRole('link', { name: 'Look up friends together' }).click(); await p.getByRole('heading', { name: 'Look up friends' }).waitFor();
   await S.rename(p, '#/friends', 'Alex', 'Lex'); await button(S.dialog(p), 'Rename everywhere').click(); await p.getByRole('heading', { name: 'Lex', exact: true }).waitFor(); await go(p, '#/friends'); assert.deepEqual(await names(p), ['Lex 3', 'Sam 3', 'Jordan 0']);
   await openFriend(p, 'Sam'); await button(p, 'Delete').click(); await S.answer(p, 'Delete Sam?', 'Delete friend'); await p.waitForFunction(() => location.hash === '#/friends'); assert.deepEqual(await names(p), ['Lex 3', 'Jordan 0']);

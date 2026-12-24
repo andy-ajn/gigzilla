@@ -23,13 +23,13 @@ test('ac9_previewListsSkippedMergedAndUnreadAndTheReportCanBeReopened', async t 
     assert.match(await fold(p, 'Spellings merged'), /\(1\)\s+“The Velvet Harbour” → Velvet Harbour/); assert.match(await fold(p, 'Columns not read'), /Seat number/);
   };
   const n = await preview(p, file); assert.deepEqual([n.new, n.skipped, n.merged], ['9', '2', '1']); await reads();
-  await button(p, 'Cancel').click(); await p.waitForFunction(() => location.hash === '#/more'); assert.equal((await dump(p)).raw.gigs.length, 0); await S.reload(p); assert.equal((await totals(p)).gigs, 0);
+  await button(p, 'Cancel').click(); await p.waitForFunction(() => location.hash === '#/settings'); assert.equal((await dump(p)).raw.gigs.length, 0); await S.reload(p); assert.equal((await totals(p)).gigs, 0);
   await preview(p, file); await confirm(p); assert.deepEqual(await totals(p), SAMPLE_TOTALS); await S.reload(p);
-  await go(p, '#/more'); await p.getByRole('link', { name: 'Past imports' }).click(); await p.getByRole('link', { name: /edited\.xlsx/ }).click(); await p.getByRole('heading', { name: 'edited.xlsx' }).waitFor(); await reads();
+  await go(p, '#/settings'); await p.getByRole('link', { name: 'Past imports' }).click(); await p.getByRole('link', { name: /edited\.xlsx/ }).click(); await p.getByRole('heading', { name: 'edited.xlsx' }).waitFor(); await reads();
 });
 test('ac9_cancellingWithDataInTheAppChangesNothing', async t => {
   const { open } = await S.start(t), p = await open(); await S.importFile(p, SAMPLE); const before = await dump(p), file = await S.edited(SAMPLE, s => { data(s).push([new Date('2021-08-08'), 'Hobart', 'Copper Finch', 'Old Rooms']); });
-  assert.equal((await preview(p, file)).new, '1'); assert.equal(await fold(p, 'Columns not read'), null); await button(p, 'Cancel').click(); await p.waitForFunction(() => location.hash === '#/more'); assert.deepEqual(await dump(p), before);
+  assert.equal((await preview(p, file)).new, '1'); assert.equal(await fold(p, 'Columns not read'), null); await button(p, 'Cancel').click(); await p.waitForFunction(() => location.hash === '#/settings'); assert.deepEqual(await dump(p), before);
 });
 
 test('ac10_importingAgainKeepsMyChanges', async t => {
@@ -66,7 +66,7 @@ test('ac11_replaceEverythingWarnsOffersABackupAndCanBeCancelled', async t => {
 test('ac12_badFilesAreExplainedAndChangeNothing', async t => {
   const { open } = await S.start(t), p = await open(); await S.importFile(p, SAMPLE); const good = fs.readFileSync(await S.backup(p), 'utf8'), before = await dump(p);
   const refuse = async (input, file, words) => {
-    await go(p, '#/more'); await p.locator(`main ${input}`).setInputFiles(file); await dialog(p).waitFor(); const text = await dialog(p).innerText(); assert.match(text, words); assert.match(text, /records are unchanged/); assert.doesNotMatch(text, /undefined|Error:|JSON|null/);
+    await go(p, '#/settings'); await p.locator(`main ${input}`).setInputFiles(file); await dialog(p).waitFor(); const text = await dialog(p).innerText(); assert.match(text, words); assert.match(text, /records are unchanged/); assert.doesNotMatch(text, /undefined|Error:|JSON|null/);
     await button(dialog(p), 'OK').click(); assert.deepEqual(await dump(p), before); assert.deepEqual(await totals(p), SAMPLE_TOTALS);
   };
   await refuse('[data-import]', S.temp('photo.xlsx', fs.readFileSync(S.GIG_LOG + 'icons/icon-512.png')), /isn't a spreadsheet/);

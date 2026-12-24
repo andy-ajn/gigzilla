@@ -107,7 +107,7 @@ test('ac6_deleteAsksFirstAndRestoreBringsTheGigBack', async t => {
   assert.deepEqual(await totals(p), SAMPLE_TOTALS);
   await S.openGig(p, /14 Mar 2019/); await button(p, 'Delete').click(); await answer(p, 'Delete this gig?', 'Delete gig'); await p.waitForFunction(() => location.hash === '#/gigs');
   let n = await totals(p); assert.deepEqual([n.gigs, n.sets], [4, 6]); await S.reload(p);
-  await go(p, '#/more'); await p.getByRole('link', { name: /Recently deleted/ }).click(); await button(p, 'Restore Corner Arcade, 14 Mar 2019').click(); await p.getByText('Nothing here.').waitFor();
+  await go(p, '#/settings'); await p.getByRole('link', { name: /Recently deleted/ }).click(); await button(p, 'Restore Corner Arcade, 14 Mar 2019').click(); await p.getByText('Nothing here.').waitFor();
   n = await totals(p); assert.deepEqual([n.gigs, n.sets], [5, 8]); assert.match(await S.openGig(p, /14 Mar 2019/), /Great opener/); assert.deepEqual((await dump(p)).gigs, before);
 });
 

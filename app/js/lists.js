@@ -113,9 +113,9 @@ export const LIST_ACTIONS = {
   deleteFriend: async el => {
     const f = app.state.friends.get(el.dataset.deleteFriend); if (!f) return;
     const n = M.gigsUsing(app.state, 'friends', f.id).size;
-    if (!await ask(`Delete ${f.name}?`, `<p>${plural(n, 'gig')} ${n === 1 ? 'is' : 'are'} affected. ${esc(f.name)} comes off ${n === 1 ? 'it' : 'them'}, and nothing else changes.</p><p>You can restore ${esc(f.name)} for 30 days from More, then Recently deleted.</p>`, [{ label: 'Delete friend', value: true, danger: true }, { label: 'Keep', value: null, primary: true }])) return;
+    if (!await ask(`Delete ${f.name}?`, `<p>${plural(n, 'gig')} ${n === 1 ? 'is' : 'are'} affected. ${esc(f.name)} comes off ${n === 1 ? 'it' : 'them'}, and nothing else changes.</p><p>You can restore ${esc(f.name)} for 30 days from Settings, then Recently deleted.</p>`, [{ label: 'Delete friend', value: true, danger: true }, { label: 'Keep', value: null, primary: true }])) return;
     try { await change(tx => M.deleteFriend(tx, f.id)); } catch (e) { return notSaved(e, 'The change', saveBackup); }
-    toast(`${f.name} deleted. Restore from More, then Recently deleted`); location.replace('#/friends');
+    toast(`${f.name} deleted. Restore from Settings, then Recently deleted`); location.replace('#/friends');
   },
   deleteGenre: async el => {
     const g = app.state.genres.get(el.dataset.deleteGenre); if (!g) return;

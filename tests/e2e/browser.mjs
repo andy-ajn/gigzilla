@@ -21,7 +21,7 @@ export async function start(t, { mounts = {}, now = '2026-12-23T12:00:00' } = {}
 export const go = (p, hash) => p.evaluate(h => { location.hash = h; }, hash);
 export const button = (p, name) => p.getByRole('button', { name, exact: true });
 export async function importFile(p, file, confirm = true) {
-  await go(p, '#/more'); await p.locator('main [data-import]').setInputFiles(file); await p.getByRole('heading', { name: 'Import preview' }).waitFor();
+  await go(p, '#/settings'); await p.locator('main [data-import]').setInputFiles(file); await p.getByRole('heading', { name: 'Import preview' }).waitFor();
   if (confirm) { await p.locator('[data-confirm-import]').click(); await p.waitForFunction(() => location.hash !== '#/import'); }
 }
 export async function fillGig(p, { date, venue, city, bands }) {

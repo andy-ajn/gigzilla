@@ -129,7 +129,7 @@ function tshirts() {
 
 function gigPage(id) {
   const rows = rowsOf(app.state).filter(r => r.gigId === id).sort((a, b) => b.headliner - a.headliner || a.band.localeCompare(b.band));
-  if (!rows.length) return '<p class="empty">Not found. This gig may have been deleted: see More, then Recently deleted.</p>';
+  if (!rows.length) return '<p class="empty">Not found. This gig may have been deleted: see Settings, then Recently deleted.</p>';
   const gig = app.state.gigs.get(id), city = app.state.cities.get(gig.cityId)?.name || '', r = rows[0], today = todayIso();
   const chips = [['year', r.date.slice(0, 4), r.date.slice(0, 4)], ['festival', r.festivalId, r.festival], ['city', gig.cityId, city], ...[...new Map(rows.map(x => [x.venueId, x.venue]))].map(([v, n]) => ['venue', v, n])]
     .filter(c => c[2]).map(([k, v, n]) => `<a href="${link(k, v)}">${esc(n)}</a>`).join('');

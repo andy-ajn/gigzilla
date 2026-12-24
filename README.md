@@ -8,6 +8,7 @@ A concert diary for your phone. Add and edit the gigs you've been to, with or wi
 - [REQ-001](docs/specs/REQ-001-add-edit-gigs.md): the spec for the first release
 - [REQ-002](docs/specs/REQ-002-friends-and-genres.md): the spec for friends and genres
 - [REQ-005](docs/specs/REQ-005-friends-area.md): the spec for the Friends area
+- [REQ-006](docs/specs/REQ-006-navigation.md): the spec for the menu, tabs and Settings
 - [Decisions](docs/decisions/): why it is built the way it is
 
 Gigzilla is an installable web app for Android and iPhone. Your records stay on your own device, with one exception: if you start **Suggest genres**, band names are sent to MusicBrainz. It is a separate app from [Gig Log](https://github.com/andy-ajn/gig-log), which browses a concert spreadsheet.
@@ -18,9 +19,10 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Import a Gig Log spreadsheet.** You see a preview first, and importing again never undoes your edits.
 - **Export to a spreadsheet**, change it in Excel, and import it again. You approve each change.
 - **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. Clearing the site's data in your browser deletes everything in the app.
-- **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own link in the bottom bar.
+- **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
-- **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts.
+- **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. The menu at the top lists every page, and five of them are also tabs at the bottom.
+- **Settings**, behind the cog, holds import and export, backups, dark and light mode, and recently deleted items.
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".
 

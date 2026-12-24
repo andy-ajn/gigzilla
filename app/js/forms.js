@@ -380,7 +380,7 @@ async function submitRename(c) {
 export async function deleteGigNow(id, draftKey) {
   try { await change(tx => M.deleteGig(tx, id), { dropDrafts: [draftKey || `gig:${id}`] }); } catch (e) { return notSaved(e, 'The change', saveBackup); }
   cur = null;
-  toast('Gig deleted. Restore it from More, then Recently deleted');
+  toast('Gig deleted. Restore it from Settings, then Recently deleted');
   location.replace('#/gigs');
 }
 async function deleteShirtNow() {

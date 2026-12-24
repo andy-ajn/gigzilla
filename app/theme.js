@@ -4,7 +4,7 @@ const Theme = {
   get() { return document.documentElement.dataset.theme || 'dark'; },
   apply(t) {
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f7f5fc' : '#150f22';
+    document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#221a35';
   },
   set(t) { this.apply(t); try { localStorage.setItem(this.key, t); } catch { /* lasts until the app closes */ } }
 };

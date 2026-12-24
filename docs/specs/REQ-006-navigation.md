@@ -1,7 +1,7 @@
 ---
 id: REQ-006
 title: A top menu, five tabs, and Settings instead of More
-status: in-build
+status: built
 created: 2026-12-24
 approved: 2026-12-24
 release:
@@ -101,3 +101,4 @@ None.
 
 - 2026-12-24: Drafted from Andy's choice of layout B. Numbered REQ-006 because the product brief already uses REQ-003 and REQ-004 for later work.
 - 2026-12-24: Approved by Andy.
+- 2026-12-24: Built.
