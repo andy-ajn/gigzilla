@@ -13,4 +13,4 @@ this index on `main` can lag until the branch is merged; `/factory-status` check
 | [REQ-001](REQ-001-add-edit-gigs.md) | Add and edit gigs in the app, with import, export and backup | verified | |
 | [REQ-002](REQ-002-friends-and-genres.md) | Friends at gigs, and a genre for each band | verified | |
 | [REQ-005](REQ-005-friends-area.md) | A Friends area beside Gigs, Venues and Bands | verified | |
-| [REQ-006](REQ-006-navigation.md) | A top menu, five tabs, and Settings instead of More | built | |
+| [REQ-006](REQ-006-navigation.md) | A top menu, five tabs, and Settings instead of More | verified | |
