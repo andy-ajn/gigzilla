@@ -9,7 +9,7 @@ const { go, button, answer, viewText, dialog, preview, confirm, fold, at, data, 
 
 const GENRE = 10, FRIENDS = 11, day = (sheets, d) => data(sheets).filter(r => r[0] instanceof Date && r[0].toISOString().startsWith(d)), counts = n => [n.new, n.changed, n.removed, n['to decide']];
 const newApp = async t => { const s = await S.start(t), p = await s.open(); await B.sampleB(p); return { ...s, p }; };
-const restore = async (p, file) => { await go(p, '#/more'); await p.locator('main [data-restore]').setInputFiles(file); };
+const restore = async (p, file) => { await go(p, '#/settings'); await p.locator('main [data-restore]').setInputFiles(file); };
 const OLD = { backup: here('./fixtures/req-001/backup.json'), export: here('./fixtures/req-001/export.xlsx'), database: here('./fixtures/req-001/database.json') };
 
 test('req002_ac15_oneChangedCellChangesTheBandOrGigAndDisagreementsAreSkipped', async t => {

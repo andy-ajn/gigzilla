@@ -103,10 +103,10 @@ test('ac20_installingUpdatingUsingAndErasingTheAppLeavesGigLogAlone', async t =>
   const { context, open, g, app, gigLogKeeps } = await together(t), before = await gigLogKeeps(); assert.equal(before.data.rows.length, 9); assert.ok(Object.values(before.files)[0].length > 5);
   const p = await open(); await p.evaluate(() => navigator.serviceWorker.ready); await S.reload(p);
   const { errors } = await (await context.newCDPSession(p)).send('Page.getAppManifest'); assert.deepEqual(errors, []); const problems = (await (await context.newCDPSession(p)).send('Page.getInstallabilityErrors')).installabilityErrors.map(e => e.errorId).filter(e => e !== 'in-incognito'); assert.deepEqual(problems, []);
-  await S.importFile(p, SAMPLE); await S.addGig(p, { date: '2020-12-05', venue: 'Corner Arcade', bands: ['Glass Orchard'] }); await go(p, '#/more'); await button(p, 'Light mode').click(); await button(p, 'Dark mode').click(); assert.deepEqual(await gigLogKeeps(), before);
+  await S.importFile(p, SAMPLE); await S.addGig(p, { date: '2020-12-05', venue: 'Corner Arcade', bands: ['Glass Orchard'] }); await go(p, '#/settings'); await button(p, 'Light mode').click(); await button(p, 'Dark mode').click(); assert.deepEqual(await gigLogKeeps(), before);
   const old = await p.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('gig-diary')).join()); newWorker(path.join(app, 'sw.js'), /PREFIX \+ '[^']+'/, "PREFIX + 'next'");
   await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); }); await button(p, 'Update now').click(); await p.waitForFunction(async old => { const k = (await caches.keys()).filter(k => k.startsWith('gig-diary')).join(); return k && k !== old; }, old); await S.ready(p); assert.deepEqual(await gigLogKeeps(), before);
-  await go(p, '#/more'); await button(p, 'Erase everything in Gigzilla').click(); await button(p, 'Erase without a backup').click(); await p.getByText('Add your first gig').waitFor(); assert.deepEqual(await gigLogKeeps(), before);
+  await go(p, '#/settings'); await button(p, 'Erase everything in Gigzilla').click(); await button(p, 'Erase without a backup').click(); await p.getByText('Add your first gig').waitFor(); assert.deepEqual(await gigLogKeeps(), before);
   await context.setOffline(true); await g.reload(); await g.getByText('sets seen').waitFor(); assert.equal((await S.tiles(g))['sets seen'], '8'); assert.equal(await g.evaluate(() => document.documentElement.dataset.theme), 'light');
 });
 test('ac20_gigLogUpdatingAndErasingLeavesTheAppAlone', async t => {

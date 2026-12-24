@@ -6,7 +6,8 @@ import * as M from './core/model.js';
 import { todayIso, fmt, isoDay } from './core/names.js';
 import { backupStatus, snoozed } from './core/reminder.js';
 import * as V from './core/views.js';
-import { $, esc, plural, ask, toast, closeDialog } from './ui.js';
+import { $, esc, plural, ask, toast, closeDialog, fold } from './ui.js';
+import { toggleMenu, menuKey, leaveMenu, watchMenu } from './menu.js';
 import { PAGES, SEARCHABLE, ui } from './pages.js';
 import * as forms from './forms.js';
 import * as files from './files.js';
@@ -15,7 +16,10 @@ import { LOOKUP_PAGES, LOOKUP_ACTIONS, CREDIT, lookupInput, reloadLookup, otherW
 
 const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES };
 const FORMS = ['add', 'edit', 'shirt', 'rename', 'newfriend', 'newgenre'];
-const where = () => location.hash.slice(2).split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } });
+// The pages with no back arrow: the ones in the menu, and Settings.
+const MAIN = [...document.querySelectorAll('#menu [data-page]')].map(a => a.dataset.page).concat('settings');
+// Settings used to be called More, so its old address still works.
+const where = () => { const parts = location.hash.slice(2).split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } }); if (parts[0] === 'more') parts[0] = 'settings'; return parts; };
 let shownOn = '', lastPage = '', updateReady = null;
 
 // "3 gigs and 20 band genres", or "" if only smaller things changed.
@@ -28,26 +32,27 @@ function reminder() {
     <div class="pair"><button class="button primary" data-backup>Save a backup</button><button class="button" data-snooze>Not now</button></div></div>`;
 }
 
-function morePage() {
+function settingsPage() {
   const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
   const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
-  return `<h1>More</h1>
-    <section><h2>Look things up</h2><ul class="list">${item('#/genres', 'Genres', 'Set, suggest and look up by genre')}${item('#/tshirts', 'T-shirts')}${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
-    <section><h2>Spreadsheet</h2>
-      <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
-      <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}
-      <p class="note">You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.</p></section>
+  return `<h1>Settings</h1>
+    <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div></section>
     <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}.` : 'No backup yet.'} ${st.changed ? `${whatChanged(st) ? `${whatChanged(st)} changed since` : 'Something has changed since'}${b ? ' then' : ' the start'}.` : has ? 'Nothing has changed since.' : ''}</p>
       <button class="button primary" data-backup>Save a backup</button>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
       <label class="button" tabindex="0">Restore a backup<input type="file" data-restore hidden></label>
       <p class="note">A backup holds everything. Copy it off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.</p></section>
-    <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div></section>
-    <section><h2>Storage on this device</h2><p class="note">${app.persisted ? 'Protected: the browser won\'t clear your records to free up space.' : 'Not protected: the browser hasn\'t promised to keep your records if space runs low. Installing the app and using it often helps.'}
-      Clearing this site's data in the browser deletes everything here either way, and also deletes Gig Log's data if you use it, so keep a backup.</p>
-      ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}</section>
-    <section><h2>Install on your phone</h2><ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul></section>
-    <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>
-    <p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.</p>${CREDIT}`;
+    <section><h2>Spreadsheet</h2>
+      <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
+      <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}
+      <p class="note">You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.</p></section>
+    <section><h2>Your records</h2><ul class="list">${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
+    <section><h2>This phone</h2>
+      ${fold(`Storage: ${app.persisted ? 'protected' : 'not protected'}`, `<p class="note">${app.persisted ? 'The browser won\'t clear your records to free up space.' : 'The browser hasn\'t promised to keep your records if space runs low. Installing the app and using it often helps.'}
+        Clearing this site's data in the browser deletes everything here either way, and also deletes Gig Log's data if you use it, so keep a backup.</p>
+        ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}`)}
+      ${fold('Install on your phone', '<ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul>')}
+      ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.</p>${CREDIT}`)}</section>
+    <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>`;
 }
 
 // ---------- drawing ----------
@@ -56,10 +61,11 @@ function render() {
   shownOn = todayIso();
   const focusSearch = page === 'search' && lastPage !== 'search';
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
-  $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'more' ? morePage() : (SHOW[page] || SHOW.home)(a, b));
+  $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'settings' ? settingsPage() : (SHOW[page] || SHOW.home)(a, b));
   banners(form || page === 'import');
   $('#add').hidden = form || ['import', 'addto', 'review'].includes(page);        // it would cover their buttons
-  document.querySelectorAll('nav a').forEach(x => { const on = x.dataset.page === (page || 'home'); x.classList.toggle('active', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+  $('#back').hidden = MAIN.includes(page || 'home');
+  document.querySelectorAll('a[data-page]').forEach(x => { const on = x.dataset.page === (page || 'home'); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (focusSearch) $('#q').focus();
   lastPage = page;
 }
@@ -73,7 +79,7 @@ const redrawResults = () => { const [page = 'home', a = '', b = ''] = where(); $
 
 // ---------- events ----------
 addEventListener('hashchange', () => {
-  closeDialog(); forms.leaveForm();
+  closeDialog(); leaveMenu(); forms.leaveForm();
   const [page] = where(), stay = ['calendar', 'together'].includes(page) && lastPage === page, on = document.activeElement?.dataset;
   if (page !== 'import' && lastPage === 'import') files.cancelImport();
   if (page !== 'addto') ui.pick = null;
@@ -105,6 +111,7 @@ document.addEventListener('change', e => {
   files.importInput(t); lookupInput(t); listInput(e);
 });
 document.addEventListener('keydown', e => {
+  if (menuKey(e)) return;
   forms.formKey(e);
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('label.button')) { e.preventDefault(); e.target.click(); }
 });
@@ -126,7 +133,7 @@ const ACTIONS = {
   themeChoice: el => { Theme.set(el.dataset.themeChoice); redraw(); },
   deleteGig: async el => {
     const rows = M.rowsOf(app.state).filter(r => r.gigId === el.dataset.deleteGig); if (!rows.length) return;
-    const ok = await ask('Delete this gig?', `<p><b>${esc(V.placeOf(rows[0]))}</b>, ${fmt(rows[0].date)}</p><p>${plural(rows.length, 'band')}: ${esc(rows.map(r => r.band).join(', '))}</p><p>You can restore it for 30 days from More, then Recently deleted.</p>`,
+    const ok = await ask('Delete this gig?', `<p><b>${esc(V.placeOf(rows[0]))}</b>, ${fmt(rows[0].date)}</p><p>${plural(rows.length, 'band')}: ${esc(rows.map(r => r.band).join(', '))}</p><p>You can restore it for 30 days from Settings, then Recently deleted.</p>`,
       [{ label: 'Delete gig', value: true, danger: true }, { label: 'Keep it', value: null, primary: true }]);
     if (ok) await forms.deleteGigNow(rows[0].gigId);
   },
@@ -142,6 +149,7 @@ document.addEventListener('click', async e => {
   if (await forms.draftClick(e)) return;
   forms.formClick(e); files.importClick(e);
 });
+$('#menu-button').addEventListener('click', toggleMenu);
 $('#back').addEventListener('click', () => history.length > 1 ? history.back() : location.hash = '#/home');
 
 // ---------- keeping up to date ----------
@@ -168,6 +176,7 @@ function watchForUpdates() {
   }).catch(() => {});
 }
 
+watchMenu();
 (async () => {
   try { await reload(); } catch (e) {
     $('#view').innerHTML = `<h1>${APP_NAME} can't open its records</h1><p>${esc(e.message)}</p><p>Close every ${APP_NAME} window and open it again. ${e instanceof store.UpdateFailed ? 'If this keeps happening, free up some space on the phone first. Don\'t clear this site\'s data: that would delete your records.' : 'Private browsing can also cause this.'}</p>`;
@@ -177,6 +186,6 @@ function watchForUpdates() {
   await reloadLookup();
   await tidy();
   render();
-  if (M.rowsOf(app.state).length) protectStorage().then(() => { if (where()[0] === 'more') redraw(); });
+  if (M.rowsOf(app.state).length) protectStorage().then(() => { if (where()[0] === 'settings') redraw(); });
   watchForUpdates();
 })();

@@ -55,12 +55,12 @@ test('storage full: nothing is saved, typing stays, and export and backup still 
   await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
   await fillGig(p, { date: '2026-12-05', venue: 'Corner Arcade', bands: ['Glass Orchard'] }); await button(p, 'Save gig').click();
   await p.getByText('This phone\'s storage is full').waitFor(); await button(p, 'OK').click(); assert.equal(await p.getByLabel('Band name').inputValue(), 'Glass Orchard');
-  await go(p, '#/more'); assert.ok(fs.statSync(await saved(p, () => button(p, 'Export to a spreadsheet').click())).size > 1000); assert.ok(fs.statSync(await saved(p, () => button(p, 'Save a backup').last().click())).size > 1000);
+  await go(p, '#/settings'); assert.ok(fs.statSync(await saved(p, () => button(p, 'Export to a spreadsheet').click())).size > 1000); assert.ok(fs.statSync(await saved(p, () => button(p, 'Save a backup').last().click())).size > 1000);
   await button(p, 'OK').click(); await go(p, '#/home'); assert.equal(await tile(p, 'gigs'), '5'); await p.reload(); await p.locator('.tiles').first().waitFor(); assert.equal(await tile(p, 'gigs'), '5');
 });
 
 test('export, edit, import, and see each change', async t => {
-  const { open } = await start(t); const p = await open(); await importFile(p, SAMPLE); await go(p, '#/more');
+  const { open } = await start(t); const p = await open(); await importFile(p, SAMPLE); await go(p, '#/settings');
   const sheets = await sheetsOf(fs.readFileSync(await saved(p, () => button(p, 'Export to a spreadsheet').click())));
   at(sheets, '2019-03-14', 'Paper Lanterns')[col('notes')] = 'Best opener ever'; at(sheets, '2022-07-02', 'Night Ferry')[col('venue')] = 'Harbour Hall'; const all = data(sheets); all.splice(all.indexOf(at(sheets, '2022-07-02', 'Tin Comets')), 1);
   const file = await rewrite(sheets); await importFile(p, file, false);
@@ -71,13 +71,24 @@ test('export, edit, import, and see each change', async t => {
 });
 
 test('backup and restore bring everything back, theme included', async t => {
-  const { open, browser, url } = await start(t); const p = await open(); await importFile(p, SAMPLE); await go(p, '#/more'); await button(p, 'Light mode').click();
+  const { open, browser, url } = await start(t); const p = await open(); await importFile(p, SAMPLE); await go(p, '#/settings'); await button(p, 'Light mode').click();
   const file = await temp('b.json', fs.readFileSync(await saved(p, () => button(p, 'Save a backup').click())));
   const other = await browser.newContext(PHONE), q = await other.newPage(); await q.goto(url); await q.locator('[data-restore]').setInputFiles(file); await button(q, 'Restore').click(); await q.locator('.tiles.home').waitFor();
   assert.equal(await tile(q, 'gigs'), '5'); assert.equal(await q.evaluate(() => document.documentElement.dataset.theme), 'light');
-  await go(q, '#/more'); await q.locator('[data-restore]').setInputFiles(await temp('bad.json', fs.readFileSync(file, 'utf8').slice(0, 2000))); await q.getByText(/damaged/).waitFor(); await button(q, 'OK').click();
+  await go(q, '#/settings'); await q.locator('[data-restore]').setInputFiles(await temp('bad.json', fs.readFileSync(file, 'utf8').slice(0, 2000))); await q.getByText(/damaged/).waitFor(); await button(q, 'OK').click();
   await q.locator('main [data-import]').setInputFiles(await temp('photo.xlsx', Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]))); await q.getByText(/isn't a spreadsheet I can read/).waitFor(); await button(q, 'OK').click();
   await q.locator('main [data-import]').setInputFiles(await temp('zip.xlsx', Buffer.from('PK\x03\x04 not really'))); await q.getByText(/isn't a spreadsheet I can read/).waitFor();
+});
+
+test('the Edit link on T-shirts stays on one line beside a long description', async t => {
+  const { open } = await start(t); const p = await open(); await go(p, '#/shirt'); await p.getByLabel('Festival').fill('Saltbush Festival'); await p.getByLabel('Year').fill('2020');
+  await p.getByLabel('Description').fill('Black with the dates on the back and a very long line-up on the front'); await button(p, 'Save T-shirt').click();
+  const edit = p.locator('.shirts a'); await edit.waitFor();
+  for (const width of [320, 384]) {
+    await p.setViewportSize({ width, height: 832 });
+    const { lines, wide } = await edit.evaluate(a => { const r = document.createRange(); r.selectNodeContents(a); return { lines: r.getClientRects().length, wide: document.documentElement.scrollWidth }; });
+    assert.equal(lines, 1, `split at ${width}`); assert.ok(wide <= width);
+  }
 });
 
 test('left open overnight, today\'s gig moves into the totals', async t => {
@@ -95,7 +106,7 @@ test('lives beside Gig Log: neither touches the other, both work offline, update
   await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); while (!r.waiting) await new Promise(f => setTimeout(f, 50)); });
   assert.equal(await p.getByLabel('Venue').inputValue(), 'Half typed'); await go(p, '#/home'); await button(p, 'Discard').click(); await button(p, 'Update now').click(); await p.waitForFunction(async () => (await caches.keys()).filter(k => k.startsWith('gig-diary')).join() === 'gig-diary-files-next');
   assert.ok((await p.evaluate(() => caches.keys())).some(k => k.startsWith('gig-log-')));
-  await p.locator('.tiles').first().waitFor(); await go(p, '#/more'); await button(p, 'Erase everything in Gigzilla').click(); await button(p, 'Erase without a backup').click(); await p.getByText('Add your first gig').waitFor();
+  await p.locator('.tiles').first().waitFor(); await go(p, '#/settings'); await button(p, 'Erase everything in Gigzilla').click(); await button(p, 'Erase without a backup').click(); await p.getByText('Add your first gig').waitFor();
   await context.setOffline(true); await g.reload(); await g.getByText('sets seen').waitFor(); assert.equal(await g.evaluate(() => document.documentElement.dataset.theme), 'light');
   await p.reload(); await p.getByText('Add your first gig').waitFor(); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'dark');
 });

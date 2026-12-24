@@ -48,7 +48,7 @@ export async function totals(p) {
 export const SAMPLE_TOTALS = { gigs: 5, headlineSets: 4, bands: 4, sets: 8, venues: 5, festivals: 1, places: 3 };
 
 export async function preview(p, file, input = '[data-import]') {
-  await go(p, '#/more'); await p.locator(`main ${input}`).setInputFiles(file); await p.getByRole('heading', { name: 'Import preview' }).waitFor();
+  await go(p, '#/settings'); await p.locator(`main ${input}`).setInputFiles(file); await p.getByRole('heading', { name: 'Import preview' }).waitFor();
   return tiles(p);
 }
 export async function confirm(p, { backup = 'Carry on without a backup' } = {}) {
@@ -73,8 +73,8 @@ export async function rename(p, list, from, to) {
   await go(p, list); await p.locator('.list a').filter({ has: p.locator(`b:text-is("${from}")`) }).click(); await p.getByRole('link', { name: 'Rename everywhere' }).click();
   await p.getByLabel('New name').fill(to); await button(p, 'Next').click();
 }
-export const export_ = async p => { await go(p, '#/more'); return saved(p, () => button(p, 'Export to a spreadsheet').click()); };
-export async function backup(p) { await go(p, '#/more'); const f = await saved(p, () => button(p, 'Save a backup').last().click()); await answer(p, 'Backup saved', 'OK'); return f; }
+export const export_ = async p => { await go(p, '#/settings'); return saved(p, () => button(p, 'Export to a spreadsheet').click()); };
+export async function backup(p) { await go(p, '#/settings'); const f = await saved(p, () => button(p, 'Save a backup').last().click()); await answer(p, 'Backup saved', 'OK'); return f; }
 
 // Everything saved, straight from the database: raw (record for record) and gigs (names filled in, for comparing two apps).
 export const dump = p => p.evaluate(async () => {

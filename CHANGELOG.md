@@ -21,11 +21,14 @@ All notable changes to this app are listed here, newest first. The format follow
 - A genre for each band, from a list you can edit. Filter by genre, and see gigs, bands and sets for each one, or all metal together.
 - Suggest genres: looks bands up on MusicBrainz when you ask, and saves nothing until you accept it, 20 at a time.
 - Genre and Friends columns in the exported spreadsheet, which can be edited and brought back.
-- Friends has its own link in the bottom bar, with a search box, filters and the date you were last at a gig together. Home shows how many friends you've been to gigs with.
+- Friends has its own area, with a search box, filters and the date you were last at a gig together. Home shows how many friends you've been to gigs with.
+- A menu at the top of every screen lists all the main pages, including T-shirts and Stats. The phone's Back closes it.
 
 ### Changed
 
-- Friends is no longer listed under More, because it is in the bottom bar.
+- The top bar shows the app's icon and name, with buttons for Search, Settings and the menu.
+- The bottom bar is one row of five, with icons: Home, Gigs, Bands, Friends and Stats. Venues, Upcoming, Calendar, Genres and T-shirts are in the menu.
+- Settings, behind the cog, replaces More.
 - The stored data and backups move to a new version. Records and backups from the earlier version still open. Save a backup before updating.
 - Suggest genres is the one thing that sends anything off the phone: band names go to musicbrainz.org while a lookup you started is running.
 - The backup reminder also appears after 10 bands have had their genre changed.
@@ -33,5 +36,6 @@ All notable changes to this app are listed here, newest first. The format follow
 
 ### Fixed
 
+- On T-shirts, the word Edit no longer splits over two lines beside a long description.
 - Choosing a spreadsheet or backup did nothing if the screen was redrawn while the file picker was open, such as when an app update arrived.
 - A file the phone can't open, such as one still in OneDrive, now gets its own message instead of "This isn't a spreadsheet".

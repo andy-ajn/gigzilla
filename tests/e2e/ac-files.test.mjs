@@ -31,7 +31,7 @@ test('ac14_gigLogReadsTheExport', async t => {
 });
 
 test('ac15_backupAndRestoreBringBackEverything', async t => {
-  const { open, phone } = await S.start(t), p = await open(); await S.importFile(p, SAMPLE); await go(p, '#/more'); await button(p, 'Light mode').click();
+  const { open, phone } = await S.start(t), p = await open(); await S.importFile(p, SAMPLE); await go(p, '#/settings'); await button(p, 'Light mode').click();
   await S.rename(p, '#/bands', 'Paper Lanterns', 'Paper Lantern Club'); await answer(p, '2 gigs will change', 'Rename everywhere'); await p.getByRole('heading', { name: 'Paper Lantern Club' }).waitFor();
   await S.openGig(p, /Tin Comets.*2 Jul 2022/s); await button(p, 'Delete').click(); await answer(p, 'Delete this gig?', 'Delete gig'); await p.waitForFunction(() => location.hash === '#/gigs'); await S.editGig(p, /14 Mar 2019/); await p.getByLabel('Notes').nth(1).fill('Edited'); await S.saveGig(p);
   const file = S.temp('backup.json', fs.readFileSync(await S.backup(p))), mine = await dump(p), q = await (await phone()).open(); await q.locator('[data-restore]').setInputFiles(file); await answer(q, 'Restore this backup?', 'Restore'); await q.locator('.tiles').waitFor();
@@ -43,7 +43,7 @@ test('ac15_backupAndRestoreBringBackEverything', async t => {
 test('ac15_restoringOverDataComparesFirstAndOffersABackup', async t => {
   const { open, context } = await S.start(t, { now: '2026-12-20T12:00:00+11:00' }), p = await open(); await S.importFile(p, SAMPLE); const file = S.temp('backup.json', fs.readFileSync(await S.backup(p))), old = await dump(p);
   await context.clock.setFixedTime(new Date(S.NOON)); await S.reload(p); await S.addGig(p, { date: '2026-12-05', venue: 'Elsewhere', bands: ['Solo Act'] }); const now = await dump(p);
-  await go(p, '#/more'); const ask = async () => { await p.locator('[data-restore]').setInputFiles(file); await dialog(p).waitFor(); }; await ask();
+  await go(p, '#/settings'); const ask = async () => { await p.locator('[data-restore]').setInputFiles(file); await dialog(p).waitFor(); }; await ask();
   const rows = await dialog(p).locator('tr').evaluateAll(l => l.map(r => [...r.children].map(c => c.innerText.trim()))); assert.deepEqual(rows[0].slice(1), ['Backup', 'This app now']); assert.equal(rows[1][1], '20 Dec 2026'); assert.match(rows[1][2], /23 Dec 2026/); assert.deepEqual(rows[2].slice(1), ['6', '7']);
   assert.equal(await button(dialog(p), 'Save a backup first').count(), 1); await button(dialog(p), 'Cancel').click(); assert.deepEqual(await dump(p), now);
   await ask(); await S.saved(p, () => button(dialog(p), 'Save a backup first').click()); await answer(p, 'Backup saved', 'OK'); assert.deepEqual(await dump(p), now); await answer(p, 'Restore this backup?', 'Restore the backup'); await p.waitForFunction(() => location.hash === '#/home'); assert.deepEqual((await dump(p)).raw, old.raw);

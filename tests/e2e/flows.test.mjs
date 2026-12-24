@@ -35,7 +35,7 @@ test('removing the only band offers to delete the gig; delete shows what will go
   await go(p, '#/home'); assert.deepEqual([await tile(p, 'gigs'), await tile(p, 'sets')], ['3', '5']);
 });
 test('backup reminder: tenth gig, Not now, and a new backup', async t => {
-  const { open, context } = await start(t); const p = await open('#/more'); await saved(p, () => button(p, 'Save a backup').click()); await button(p, 'OK').click();
+  const { open, context } = await start(t); const p = await open('#/settings'); await saved(p, () => button(p, 'Save a backup').click()); await button(p, 'OK').click();
   const add = async i => { await go(p, '#/add'); await fillGig(p, { date: `2026-11-${10 + i}`, venue: `Room Number ${'ABCDEFGHIJKL'[i].repeat(3)}`, bands: ['Glass Orchard'] }); await button(p, 'Save gig').click(); await p.getByRole('link', { name: 'Edit', exact: true }).waitFor(); };
   for (let i = 0; i < 9; i++) await add(i); const banner = p.getByRole('region', { name: 'Backup reminder' }); assert.equal(await banner.count(), 0); await add(9); assert.match(await banner.innerText(), /10 gigs.*OneDrive or Google Drive/s);
   await button(p, 'Not now').click(); await banner.waitFor({ state: 'detached' }); await context.clock.setFixedTime(new Date('2026-12-30T12:00:00')); await p.reload(); await banner.waitFor();
