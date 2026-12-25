@@ -53,7 +53,7 @@ test('renaming, joining, deleting and restoring a friend', async () => {
   assert.equal(M.gigsUsing(t, 'friends', sam).size, 3); assert.equal(find(t, '2020-01-18', 'Tin Comets').type, 'Outdoor');
   // After 30 days Sam is gone for good, but unused friends and genres stay.
   t = edit(s, x => { M.deleteFriend(x, sam); M.friendFor(x, { t: 'Jordan' }); }); t = edit(t, x => assert.ok(M.purge(x)), { today: '2027-01-22' });
-  assert.equal(t.friends.has(sam), false); assert.ok(named(t, 'friends', 'Jordan')); assert.equal(t.genres.size, 22); assert.ok(!JSON.stringify([...t.gigs.values()]).includes(sam)); await readBackup(await makeBackup(t, {}));
+  assert.equal(t.friends.has(sam), false); assert.ok(named(t, 'friends', 'Jordan')); assert.equal(t.genres.size, 22); assert.ok(!JSON.stringify([...t.gigs.values()]).includes(sam)); await readBackup((await makeBackup(t, {})).file);
 });
 test('a gig form keeps friends, and its code notices a change to them', async () => {
   const s = await sampleB(), g = gid(s, '2022-07-02', 'Night Ferry'), f = M.gigForm(s, g); f.friends.push({ id: id(s, 'Alex'), t: 'Alex' }, { id: null, t: 'Jordan', isNew: true });
@@ -77,12 +77,12 @@ test('accepting suggestions never overwrites, and skipped bands are not asked ab
   assert.deepEqual(M.bandsToLookUp(s).map(b => b.name), ['Tin Comets']);
   let t = edit(s, x => assert.equal(M.acceptGenres(x, [p(vh, 'genre-pop'), p(tc, 'genre-pop', 'Old name')]), 0)); assert.equal(genreOf(t, 'Velvet Harbour'), 'Thrash metal'); assert.equal(genreOf(t, 'Tin Comets'), '');
   t = edit(s, x => assert.equal(M.acceptGenres(x, [p(tc, null)]), 1)); assert.equal(M.bandsToLookUp(t).length, 0);
-  assert.equal(M.bandsToLookUp((await readBackup(await makeBackup(t, {}))).state).length, 0);
+  assert.equal(M.bandsToLookUp((await readBackup((await makeBackup(t, {})).file)).state).length, 0);
 });
 
 test('spreadsheet: genre and friends come back, one changed row is enough', async () => {
   const s = await sampleB(), sheets = await exported(s), pl = ['2019-03-14', '2020-01-19'].map(d => at(sheets, d, 'Paper Lanterns'));
-  assert.deepEqual(data(sheets)[0].slice(10), ['Genre', 'Friends', 'Set id', 'Gig id']); assert.deepEqual(counts(plan(s, sheets)), [0, 0, 0, 0]);
+  assert.deepEqual(data(sheets)[0].slice(10), ['Genre', 'Friends', 'Gig rating', 'Band rating', 'Gig notes', 'Ticket price', 'Setlist', 'Setlist link', 'Set id', 'Gig id']); assert.deepEqual(counts(plan(s, sheets)), [0, 0, 0, 0]);
   at(sheets, '2019-03-14', 'Velvet Harbour')[GENRE] = 'Heavy metal'; pl[1][FRIENDS] = 'Alex, Sam, Jordan'; at(sheets, '2019-03-14', 'Velvet Harbour')[FRIENDS] = null; pl[0][GENRE] = 'Pop'; pl[1][GENRE] = 'Electronic';
   const p = plan(s, sheets); assert.deepEqual(counts(p), [0, 3, 0, 0]); assert.match(p.skipped[0].reason, /genre for Paper Lanterns/); assert.deepEqual(p.newNames.map(n => n.name), ['Jordan']);
   const t = importInto(s, sheets); assert.equal(genreOf(t, 'Velvet Harbour'), 'Heavy metal'); assert.equal(who(t, '2020-01-19', 'Paper Lanterns'), 'Alex, Jordan, Sam'); assert.equal(who(t, '2019-03-14', 'Paper Lanterns'), ''); assert.equal(genreOf(t, 'Paper Lanterns'), 'Rock');
@@ -127,7 +127,7 @@ test('spreadsheet: rows from another file only fill in blanks', async () => {
 });
 
 test('backup: this version, and one made by the REQ-001 version', async () => {
-  const s = edit(await sampleB(), t => { M.renameRecord(t, 'genres', 'genre-pop', 'Popular'); M.deleteGenre(t, 'genre-other'); M.deleteFriend(t, [...t.state.friends.values()][1].id); }), b = await readBackup(await makeBackup(s, { now: NOW }));
+  const s = edit(await sampleB(), t => { M.renameRecord(t, 'genres', 'genre-pop', 'Popular'); M.deleteGenre(t, 'genre-other'); M.deleteFriend(t, [...t.state.friends.values()][1].id); }), b = await readBackup((await makeBackup(s, { now: NOW })).file);
   for (const x of M.RECORDS) assert.deepEqual([...b.state[x].values()], [...s[x].values()], x);
   const raw = JSON.parse(fs.readFileSync(here('./fixtures/req-001/backup.json'), 'utf8')), old = await readBackup(JSON.stringify(raw)); assert.equal(raw.version, 1);
   for (const x of Object.keys(raw.data).filter(k => M.RECORDS.includes(k))) assert.deepEqual([...old.state[x].values()], raw.data[x]);

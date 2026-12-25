@@ -1,13 +1,14 @@
 // The lists in an import preview, and in the report kept afterwards.
 import { fmt } from './core/names.js';
-import { FIELD_LABEL } from './core/importfile.js';
+import { FIELD_LABEL, shorten } from './core/importfile.js';
+import { fmtPrice, stars } from './core/values.js';
 import { planCounts } from './core/plan.js';
 import { esc, fold, num } from './ui.js';
 
 export const rowLine = v => esc([fmt(v.date), v.band, v.festival ? [v.festival, v.venue].join(', ') : v.venue, v.city].filter(Boolean).join(' · '));
 export const whereLine = w => esc([fmt(w.date), w.place, w.band].filter(Boolean).join(' · '));
 export const shirtLine = v => esc([`${v.festival} ${v.year}`.trim(), v.type, v.description].filter(Boolean).join(' · '));
-export const shownValue = (f, v) => f === 'date' ? fmt(v) || 'blank' : f === 'headliner' || f === 'intl' ? (v ? 'Yes' : 'No') : f === 'friends' ? v || 'nobody' : f === 'genre' ? v || 'no genre' : f === 'shirt' ? ({ '': 'None', Y: 'Band T-shirt', F: 'Festival T-shirt' }[v] ?? v) : v || 'blank';
+export const shownValue = (f, v) => f === 'date' ? fmt(v) || 'blank' : f === 'headliner' || f === 'intl' ? (v ? 'Yes' : 'No') : f === 'friends' ? v || 'nobody' : f === 'genre' ? v || 'no genre' : f === 'gigRating' || f === 'rating' ? stars(+v) : f === 'price' ? (v ? fmtPrice(v * 100) : 'not recorded') : f === 'gigNotes' || f === 'setlist' ? shorten(v.replace(/\n+/g, ' / ')) || 'blank' : f === 'shirt' ? ({ '': 'None', Y: 'Band T-shirt', F: 'Festival T-shirt' }[v] ?? v) : v || 'blank';
 export const changeLine = c => `${esc(FIELD_LABEL[c.field])}: <s>${esc(shownValue(c.field, c.from))}</s> → <b>${esc(shownValue(c.field, c.to))}</b>`;
 const row = n => n ? `<small>Row ${n}</small>` : '';
 
@@ -42,11 +43,13 @@ export function itemTitle(i) {
 }
 // What is worth keeping about an import once it is done.
 export function makeReport(plan, { id, fileName, at }) {
-  const keep = ({ kind, join, where, shirt, changes, removed }) => ({ kind, join: join || null, where, shirt, changes, removed: !!removed });
+  // Long notes and setlists are cut short: the report only shows the start of them.
+  const cut = x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' ? shorten(v.replace(/\n+/g, ' / '), 300) : v])), row = x => x.v ? { ...x, v: cut(x.v) } : x;
+  const keep = ({ kind, join, where, shirt, changes, removed }) => ({ kind, join: join || null, where, shirt, changes: changes.map(cut), removed: !!removed });
   const r = { id, fileName, at, fresh: plan.fresh, counts: planCounts(plan) };
   // Lists of new rows can be long, so only their number is kept after a big import.
-  r.news = plan.news.length <= 50 ? plan.news : [];
-  for (const k of ['newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'newNames', 'fills']) r[k] = plan[k];
+  r.news = plan.news.length <= 50 ? plan.news.map(row) : [];
+  for (const k of ['newShirts', 'different', 'deleted', 'deletedShirts', 'skipped', 'merged', 'duplicates', 'unread', 'newNames', 'fills']) r[k] = plan[k].map(x => typeof x === 'object' ? row(x.changes ? { ...x, changes: x.changes.map(cut) } : x) : x);
   r.applied = plan.items.filter(i => i.apply).map(keep);
   r.notApplied = plan.items.filter(i => !i.apply).map(keep);
   return r;

@@ -103,7 +103,7 @@ test('delete, restore, and forget after 30 days', async () => {
   const text = JSON.stringify([...s3.sets.values()].filter(x => x.purged));
   assert.equal(JSON.parse(text).length, 3); assert.ok(!/great|velvet|lantern|ferry/i.test(text));
   assert.ok(!named(s3, 'venues', 'Corner Arcade'));
-  await readBackup(await makeBackup(s3, { theme: 'dark' }));
+  await readBackup((await makeBackup(s3, { theme: 'dark' })).file);
 });
 test('deleting the only band deletes the gig', async () => {
   const s = await appWithSampleA(), r = find(s, '2022-07-02', 'Tin Comets'), t = tx(s);
@@ -119,12 +119,12 @@ test('one band\'s own city survives editing the gig', () => {
 });
 
 test('backup round trip, damage, and newer versions', async () => {
-  const s = await appWithSampleA(), b = await makeBackup(s, { theme: 'light', now: NOW });
+  const s = await appWithSampleA(), b = await (await makeBackup(s, { theme: 'light', now: NOW })).file.text();
   const r = await readBackup(b);
   assert.equal(r.gigCount, 6); assert.equal(r.theme, 'light');
   for (const x of M.RECORDS) assert.deepEqual([...r.state[x].values()], [...s[x].values()]);
   await assert.rejects(readBackup(b.slice(0, 900)), /damaged/); await assert.rejects(readBackup(b.replace('Great', 'Grate')), /damaged/);
-  await assert.rejects(readBackup(b.replace('"version":2', '"version":3')), /newer version/); await assert.rejects(readBackup('hello'), /isn't a backup/);
+  await assert.rejects(readBackup(b.replace('"version":3', '"version":4')), /newer version/); await assert.rejects(readBackup('hello'), /isn't a backup/);
 });
 test('backup reminder', () => {
   const m = { ...M.newMeta(), lastBackup: { at: '2026-12-23T01:00:00Z' } }, ch = n => ({ ...m, changes: { gigs: Array.from({ length: n }, (_, i) => `g${i}`), other: false, since: TODAY } });

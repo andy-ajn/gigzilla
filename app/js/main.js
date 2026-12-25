@@ -6,49 +6,59 @@ import * as M from './core/model.js';
 import { todayIso, fmt, isoDay } from './core/names.js';
 import { backupStatus, snoozed } from './core/reminder.js';
 import * as V from './core/views.js';
-import { $, esc, plural, ask, toast, closeDialog, fold } from './ui.js';
+import { $, esc, plural, ask, toast, closeDialog, fold, link } from './ui.js';
 import { toggleMenu, menuKey, leaveMenu, watchMenu } from './menu.js';
 import { PAGES, SEARCHABLE, ui } from './pages.js';
+import { PHOTO_PAGES, PHOTO_ACTIONS, addPhotos, showPictures, photoKey } from './photos.js';
+import { RATING_ACTIONS } from './rating.js';
+import { backupSize } from './core/backup.js';
+import { photoTotals } from './core/photos.js';
+import { fileSize } from './core/values.js';
 import * as forms from './forms.js';
 import * as files from './files.js';
 import { LIST_PAGES, LIST_ACTIONS, listInput } from './lists.js';
 import { LOOKUP_PAGES, LOOKUP_ACTIONS, CREDIT, lookupInput, reloadLookup, otherWindowLookup } from './lookup.js';
 
-const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES };
-const FORMS = ['add', 'edit', 'shirt', 'rename', 'newfriend', 'newgenre'];
+const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES, ...PHOTO_PAGES };
+const FORMS = ['add', 'edit', 'shirt', 'rename', 'newfriend', 'newgenre', 'note', 'notes'];
 // The pages with no back arrow: the ones in the menu, and Settings.
 const MAIN = [...document.querySelectorAll('#menu [data-page]')].map(a => a.dataset.page).concat('settings');
 // Settings used to be called More, so its old address still works.
 const where = () => { const parts = location.hash.slice(2).split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } }); if (parts[0] === 'more') parts[0] = 'settings'; return parts; };
 let shownOn = '', lastPage = '', updateReady = null;
+// Home changes at midnight and at noon, when last night's gig leaves the top.
+const partOfDay = () => `${todayIso()} ${new Date().getHours() < 12 ? 'am' : 'pm'}`;
 
 // "3 gigs and 20 band genres", or "" if only smaller things changed.
 const whatChanged = s => [s.gigs ? plural(s.gigs, 'gig') : '', s.bands ? plural(s.bands, 'band genre') : ''].filter(Boolean).join(' and ');
+const sinceBackup = s => [whatChanged(s) ? `${whatChanged(s)} changed` : '', s.photos ? `${plural(s.photos, 'photo')} added` : ''].filter(Boolean).join(', and ') || 'Something has changed';
 function reminder() {
   const s = backupStatus(app.state.meta, todayIso());
   if (!s.due) return '';
-  const what = whatChanged(s) ? `${whatChanged(s)} changed` : 'Something has changed';
-  return `<div class="banner" role="region" aria-label="Backup reminder"><b>Time for a backup</b><p>${what} ${s.never ? 'and you have no backup yet' : 'since your last backup'}. Keep the file off this phone, such as in OneDrive or Google Drive, so you can get everything back if the phone is lost.</p>
+  return `<div class="banner" role="region" aria-label="Backup reminder"><b>Time for a backup</b><p>${sinceBackup(s)} ${s.never ? 'and you have no backup yet' : s.onlyPhotos ? 'since your last backup with photos' : 'since your last backup'}. Keep the file off this phone, such as in OneDrive or Google Drive, so you can get everything back if the phone is lost.</p>
     <div class="pair"><button class="button primary" data-backup>Save a backup</button><button class="button" data-snooze>Not now</button></div></div>`;
 }
 
 function settingsPage() {
+  const photos = photoTotals(app.state), size = backupSize(app.state);
   const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
   const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
   return `<h1>Settings</h1>
     <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div></section>
-    <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}.` : 'No backup yet.'} ${st.changed ? `${whatChanged(st) ? `${whatChanged(st)} changed since` : 'Something has changed since'}${b ? ' then' : ' the start'}.` : has ? 'Nothing has changed since.' : ''}</p>
-      <button class="button primary" data-backup>Save a backup</button>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
+    <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}${b.noPhotos ? ', without photos' : ''}.` : 'No backup yet.'} ${st.changed ? `${sinceBackup(st)} since ${!b ? 'the start' : st.onlyPhotos && b.noPhotos ? 'the last one with photos' : 'then'}.` : has ? 'Nothing has changed since.' : ''}</p>
+      <button class="button primary" data-backup aria-describedby="size-full">Save a backup</button><p class="note" id="size-full">Everything, photos included: about ${fileSize(size.full)}.</p>
+      <button class="button" data-backup-small aria-describedby="size-small">Save without photos</button><p class="note" id="size-small">Everything except the photos: about ${fileSize(size.small)}.</p>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
       <label class="button" tabindex="0">Restore a backup<input type="file" data-restore hidden></label>
-      <p class="note">A backup holds everything. Copy it off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.</p></section>
+      <p class="note">Copy your backup off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.</p></section>
     <section><h2>Spreadsheet</h2>
       <label class="button" tabindex="0">Import a spreadsheet<input type="file" data-import accept=".xlsx" hidden></label>
       <button class="button" data-export ${has || s.shirts.size ? '' : 'disabled'}>Export to a spreadsheet</button>${files.canShareExport() && has ? '<button class="button" data-export-share>Share the spreadsheet</button>' : ''}
       <p class="note">You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.</p></section>
     <section><h2>Your records</h2><ul class="list">${item('#/check', 'Data check', 'Things worth a second look')}${item('#/deleted', 'Recently deleted', plural(M.recentlyDeleted(s, todayIso()).length, 'item'))}${item('#/imports', 'Past imports')}</ul></section>
+    <section><h2>Photos</h2><p class="note" id="photo-space">${plural(photos.count, 'photo')}${photos.count ? `, using ${fileSize(photos.bytes)}` : ''}.${photos.deleted ? ` Recently deleted holds ${plural(photos.deleted, 'more photo')}, using ${fileSize(photos.deletedBytes)}.` : ''}</p></section>
     <section><h2>This phone</h2>
       ${fold(`Storage: ${app.persisted ? 'protected' : 'not protected'}`, `<p class="note">${app.persisted ? 'The browser won\'t clear your records to free up space.' : 'The browser hasn\'t promised to keep your records if space runs low. Installing the app and using it often helps.'}
-        Clearing this site's data in the browser deletes everything here either way, and also deletes Gig Log's data if you use it, so keep a backup.</p>
+        Clearing this site's data in the browser deletes everything here either way, photos included, and also deletes Gig Log's data if you use it, so keep a backup.</p>
         ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}`)}
       ${fold('Install on your phone', '<ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul>')}
       ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.</p>${CREDIT}`)}</section>
@@ -58,14 +68,17 @@ function settingsPage() {
 // ---------- drawing ----------
 function render() {
   const [page = 'home', a = '', b = ''] = where(), form = FORMS.includes(page);
-  shownOn = todayIso();
+  shownOn = partOfDay();
+  document.body.classList.toggle('viewing', page === 'photo');
   const focusSearch = page === 'search' && lastPage !== 'search';
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
   $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'settings' ? settingsPage() : (SHOW[page] || SHOW.home)(a, b));
   banners(form || page === 'import');
-  $('#add').hidden = form || ['import', 'addto', 'review'].includes(page);        // it would cover their buttons
+  $('#add').hidden = form || ['import', 'addto', 'review', 'photo'].includes(page);        // it would cover their buttons
   $('#back').hidden = MAIN.includes(page || 'home');
   document.querySelectorAll('a[data-page]').forEach(x => { const on = x.dataset.page === (page || 'home'); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+  if (page === 'note' || page === 'notes') { const t = $('#f-text'); t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); }
+  showPictures();
   if (focusSearch) $('#q').focus();
   lastPage = page;
 }
@@ -75,16 +88,19 @@ function banners(quiet) {
 }
 // Redraws what is on screen after something changed, but never while someone is typing in a form.
 function redraw() { if (!forms.formOpen()) { const y = scrollY; render(); scrollTo(0, y); } }
-const redrawResults = () => { const [page = 'home', a = '', b = ''] = where(); $('#view').innerHTML = (SHOW[page] || SHOW.home)(a, b); };
+const redrawResults = () => { const [page = 'home', a = '', b = ''] = where(); $('#view').innerHTML = (SHOW[page] || SHOW.home)(a, b); showPictures(); };
 
 // ---------- events ----------
+let gigScroll = 0;                      // where the gig's page was when a photo was opened from it
 addEventListener('hashchange', () => {
   closeDialog(); leaveMenu(); forms.leaveForm();
-  const [page] = where(), stay = ['calendar', 'together'].includes(page) && lastPage === page, on = document.activeElement?.dataset;
+  const [page] = where(), from = lastPage, stay = ['calendar', 'together', 'photo'].includes(page) && lastPage === page, on = document.activeElement?.dataset;
   if (page !== 'import' && lastPage === 'import') files.cancelImport();
   if (page !== 'addto') ui.pick = null;
-  ui.query = ''; ui.limit = 100; ui.view = 'bands'; render(); if (!stay) scrollTo(0, 0);
-  if (stay && on) for (const k of ['with', 'how']) if (on[k]) $(`[data-${k}="${CSS.escape(on[k])}"]`)?.focus();     // the ticks were just redrawn
+  ui.query = ''; ui.limit = 100; ui.view = 'bands'; 
+  if (page === 'photo' && from !== 'photo') gigScroll = scrollY;
+  render(); if (page === 'gig' && from === 'photo') scrollTo(0, gigScroll); else if (!stay) scrollTo(0, 0);
+  if (stay && on) for (const k of ['with', 'how', 'step']) if (on[k]) $(`[data-${k}="${CSS.escape(on[k])}"]`)?.focus();     // the ticks were just redrawn
 });
 addEventListener('gigs:redraw', redraw);
 const goMonth = key => location.replace(`#/calendar/${key}`);
@@ -93,7 +109,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else { forms.formInput(e); listInput(e); }
 });
 function filePicked(t) {
-  const file = t.files[0]; t.value = '';
+  const all = [...t.files], [file] = all; t.value = '';
+  if ('photos' in t.dataset) { closeDialog(); addPhotos(t.dataset.photos, all); }
   if ('import' in t.dataset) files.openImport(file);
   if ('restore' in t.dataset) files.openRestore(file);
 }
@@ -111,20 +128,22 @@ document.addEventListener('change', e => {
   files.importInput(t); lookupInput(t); listInput(e);
 });
 document.addEventListener('keydown', e => {
-  if (menuKey(e)) return;
+  if (menuKey(e) || photoKey(e)) return;
   forms.formKey(e);
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('label.button')) { e.preventDefault(); e.target.click(); }
 });
+document.addEventListener('toggle', forms.formToggle, true);
 document.addEventListener('focusout', forms.formFocusOut);
 document.addEventListener('submit', e => { e.preventDefault(); forms.submitForm(); });
 
 const ACTIONS = {
-  ...LIST_ACTIONS, ...LOOKUP_ACTIONS,
+  ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS,
+  addNote: el => { location.hash = link('note', el.dataset.addNote); },
   clear: () => { ui.filters = V.noFilters(); redrawResults(); },
   more: () => { ui.limit += 200; redrawResults(); },
   startFresh: () => { forms.startFresh(); render(); },
   export: () => files.saveExport(), exportShare: () => files.saveExport(true),
-  backup: () => files.saveBackup(), backupShare: () => files.saveBackup(true),
+  backup: () => files.saveBackup(), backupShare: () => files.saveBackup({ share: true }), backupSmall: () => files.saveBackup({ photos: false }),
   erase: files.eraseEverything,
   snooze: async () => { try { await change(tx => { tx.state.meta = snoozed(tx.state.meta, todayIso()); }); } catch { app.state = { ...app.state, meta: snoozed(app.state.meta, todayIso()) }; } redraw(); },
   protect: async () => { app.persisted = await navigator.storage?.persist?.().catch(() => null) ?? null; redraw(); if (!app.persisted) toast('The browser said no for now. It may agree later'); },
@@ -133,7 +152,8 @@ const ACTIONS = {
   themeChoice: el => { Theme.set(el.dataset.themeChoice); redraw(); },
   deleteGig: async el => {
     const rows = M.rowsOf(app.state).filter(r => r.gigId === el.dataset.deleteGig); if (!rows.length) return;
-    const ok = await ask('Delete this gig?', `<p><b>${esc(V.placeOf(rows[0]))}</b>, ${fmt(rows[0].date)}</p><p>${plural(rows.length, 'band')}: ${esc(rows.map(r => r.band).join(', '))}</p><p>You can restore it for 30 days from Settings, then Recently deleted.</p>`,
+    const photos = M.photoCount(app.state, el.dataset.deleteGig);
+    const ok = await ask('Delete this gig?', `<p><b>${esc(V.placeOf(rows[0]))}</b>, ${fmt(rows[0].date)}</p><p>${plural(rows.length, 'band')}: ${esc(rows.map(r => r.band).join(', '))}</p>${photos ? `<p>${photos === 1 ? 'Its photo goes' : `Its ${photos} photos go`} with it.</p>` : ''}<p>You can restore it for 30 days from Settings, then Recently deleted.</p>`,
       [{ label: 'Delete gig', value: true, danger: true }, { label: 'Keep it', value: null, primary: true }]);
     if (ok) await forms.deleteGigNow(rows[0].gigId);
   },
@@ -156,15 +176,18 @@ $('#back').addEventListener('click', () => history.length > 1 ? history.back() :
 async function catchUp() {
   if (!app.ready || document.hidden) return;
   try { if (await refresh()) { await reloadLookup(); if (!files.importStale()) redraw(); } } catch { /* try again next time */ }
-  if (shownOn !== todayIso()) newDay();
+  if (shownOn !== partOfDay()) newDay();
 }
 async function newDay() {
-  await tidy(); redraw(); if (forms.formOpen()) shownOn = todayIso();
+  await tidy(); redraw(); if (forms.formOpen()) shownOn = partOfDay();
 }
 const tidy = async () => { try { const probe = new M.Tx(app.state); if (M.purge(probe)) await change(tx => { M.purge(tx); }); } catch { /* next time */ } };
 onOtherWindow(e => String(e.data).startsWith('lookup') ? otherWindowLookup(e.data === 'lookup-running') : catchUp());
 document.addEventListener('visibilitychange', catchUp);
-setInterval(() => { if (app.ready && shownOn !== todayIso()) newDay(); }, 20000);    // left open overnight
+const checkTime = () => { if (app.ready && shownOn !== partOfDay()) newDay(); };
+setInterval(checkTime, 20000);    // left open overnight
+// On the dot too, if the phone is awake.
+(function atNoonOrMidnight() { const now = new Date(), next = new Date(now); next.setHours(now.getHours() < 12 ? 12 : 24, 0, 0, 50); setTimeout(() => { checkTime(); atNoonOrMidnight(); }, next - now); })();
 store.whenOutdated(() => { $('#banners').innerHTML = '<div class="banner"><b>Close and reopen the app to finish updating.</b></div>'; });
 
 function watchForUpdates() {

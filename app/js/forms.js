@@ -1,31 +1,35 @@
-// The screens you type on: a gig, a festival T-shirt, and rename everywhere.
+// The screens you type on: a gig, its notes, a festival T-shirt, and rename everywhere.
 // Every keystroke is kept as a draft in the database, so closing the app, going back or an update never loses typing.
 import { app, change, notSaved, protectStorage } from './app.js';
 import * as store from './store.js';
 import * as M from './core/model.js';
+import { prose, tooLong } from './core/values.js';
 import { text, keyOf, fmt, todayIso, isFarAhead, newId } from './core/names.js';
 import { MAX_METAL } from './core/genres.js';
-import { $, esc, plural, ask, toast, link } from './ui.js';
+import { $, esc, plural, ask, tell, toast, link } from './ui.js';
 import { saveBackup } from './files.js';
 
 const WORD = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'place', friends: 'friend', genres: 'genre' };
 const PAGE = { bands: 'band', venues: 'venue', festivals: 'festival', cities: 'city', friends: 'friend', genres: 'genre' };
-const TITLE = { shirt: 'Festival T-shirt', rename: 'Rename everywhere', friend: 'Add a friend', genre: 'Add a genre' };
+const TITLE = { shirt: 'Festival T-shirt', rename: 'Rename everywhere', friend: 'Add a friend', genre: 'Add a genre', note: 'Add a note', notes: 'Notes' };
 let cur = null;            // the form on screen: { key, kind, target, form, start, base, saving }
 
 export const formOpen = () => !!cur;
 const isDirty = () => cur && JSON.stringify(cur.form) !== cur.start;
 
 // ---------- drafts ----------
+const gigName = id => { const g = app.state.gigs.get(id); return g ? [app.state.festivals.get(g.festivalId)?.name || app.state.venues.get(g.venueId)?.name, g.date && fmt(g.date)].filter(Boolean).join(', ') : ''; };
+const short = v => { const s = text(v); return s.length > 80 ? `${s.slice(0, 80)}…` : s; };
 function draftSummary(d) {
   const f = d.form;
+  if (d.kind === 'note' || d.kind === 'notes') return `${d.kind === 'note' ? 'Note' : 'Changes to the notes'} for ${gigName(d.target) || 'a deleted gig'}: ${short(f.text) || 'blank'}`;
   if (d.kind === 'rename') return `Rename “${f.from}” to “${text(f.name)}”`;
   if (d.kind === 'friend' || d.kind === 'genre') return `New ${d.kind}: ${text(f.name)}`;
   if (d.kind === 'shirt') return ['Festival T-shirt', text(f.festival.t), f.year].filter(Boolean).join(', ');
   const place = text(f.where === 'festival' ? f.festival.t : f.venue.t), bands = f.bands.map(b => text(b.name.t)).filter(Boolean), who = [...(f.friends || []).map(x => x.t), text(f.friendTyped)].filter(Boolean);
   return [d.target ? 'Changes to a gig' : 'New gig', f.date && /^\d{4}-/.test(f.date) ? fmt(f.date) : '', place, bands.join(', '), who.length ? `with ${who.join(', ')}` : ''].filter(Boolean).join(' · ');
 }
-const draftHref = d => d.kind === 'gig' ? (d.target ? link('edit', d.target) : link('add', d.key)) : d.kind === 'friend' || d.kind === 'genre' ? link(`new${d.kind}`, d.key) : d.kind === 'shirt' ? link('shirt', ...(d.target ? [d.target] : ['new', d.key])) : link('rename', d.store, d.target);
+const draftHref = d => d.kind === 'note' ? link('note', d.target, d.key) : d.kind === 'notes' ? link('notes', d.target) : d.kind === 'gig' ? (d.target ? link('edit', d.target) : link('add', d.key)) : d.kind === 'friend' || d.kind === 'genre' ? link(`new${d.kind}`, d.key) : d.kind === 'shirt' ? link('shirt', ...(d.target ? [d.target] : ['new', d.key])) : link('rename', d.store, d.target);
 const draftCard = d => `<div class="banner" role="region" aria-label="Unfinished entry"><b>Unfinished entry</b><p>${esc(draftSummary(d))}</p>
   <div class="pair"><button class="button primary" data-continue="${esc(d.key)}">Continue</button><button class="button" data-discard="${esc(d.key)}">Discard</button></div></div>`;
 export const draftBanners = () => app.drafts.map(draftCard).join('');
@@ -73,12 +77,15 @@ export function openForm(page, a, b) {
   if (page === 'add') { kind = 'gig'; key = a || null; make = M.newGigForm; }
   else if (page === 'edit') { kind = 'gig'; target = a; key = `gig:${a}`; make = () => M.gigForm(s, a); base = M.gigFingerprint(s, a); }
   else if (page === 'shirt') { kind = 'shirt'; target = a && a !== 'new' ? a : null; key = target ? `shirt:${a}` : b || null; make = () => M.shirtForm(s, target); base = target ? M.shirtFingerprint(s, target) : ''; }
+  // Each quick note is its own entry, so two windows can write one for the same gig. Editing the notes changes the whole text.
+  else if (page === 'note') { kind = 'note'; target = a; key = b || null; make = () => M.notesNow(s, a) == null ? null : { text: '' }; base = '='; }
+  else if (page === 'notes') { kind = 'notes'; target = a; key = `notes:${a}`; base = `=${M.notesNow(s, a) ?? ''}`; make = () => M.notesNow(s, a) == null ? null : { text: M.notesNow(s, a) }; }
   else if (page === 'newfriend') { kind = 'friend'; key = a || null; make = () => ({ name: '' }); }
   else if (page === 'newgenre') { kind = 'genre'; key = a || null; make = () => ({ name: '', metal: false }); }
   else if (page === 'rename' && WORD[a]) { kind = 'rename'; st = a; target = b; key = `rename:${b}`; make = () => { const r = s[a].get(b); return r && !r.deletedAt ? { name: r.name, from: r.name } : null; }; }
   else return null;
 
-  const drafts = app.drafts.filter(d => key ? d.key === key : d.kind === kind && !d.target), wanted = resume;
+  const drafts = app.drafts.filter(d => key ? d.key === key : d.kind === kind && (kind === 'note' ? d.target === target : !d.target)), wanted = resume;
   resume = null;
   const draft = drafts.find(d => d.key === wanted);
   if (drafts.length && !draft && !(wanted === 'fresh')) {
@@ -87,8 +94,8 @@ export function openForm(page, a, b) {
       <p class="note">You started this and didn't save it.</p>${drafts.map(draftCard).join('')}${key ? '' : '<button class="button" data-start-fresh>Start a different one</button>'}`;
   }
   let form = draft ? structuredClone(draft.form) : make(), start = draft?.start;
-  // An entry left unfinished before friends existed.
-  if (draft && kind === 'gig' && !form.friends) { form = M.withFriends(s, form); start = JSON.stringify(M.withFriends(s, JSON.parse(start))); }
+  // An entry left unfinished in an earlier version of the app.
+  if (draft && kind === 'gig') { form = M.upToDate(s, form); start = JSON.stringify(M.upToDate(s, JSON.parse(start))); }
   if (!form) { cur = null; return '<p class="empty">Not found. It may have been deleted.</p>'; }
   cur = { key: draft?.key || key || `new-${kind}-${newId()}`, kind, target, store: st, form, start: start ?? JSON.stringify(form), base: draft?.base ?? base };
   return html();
@@ -96,16 +103,22 @@ export function openForm(page, a, b) {
 export const startFresh = () => { resume = 'fresh'; };
 
 // ---------- drawing ----------
-const html = () => cur.kind === 'gig' ? gigHtml() : cur.kind === 'shirt' ? shirtHtml() : cur.kind === 'rename' ? renameHtml() : newHtml();
+const html = () => cur.kind === 'gig' ? gigHtml() : cur.kind === 'shirt' ? shirtHtml() : cur.kind === 'rename' ? renameHtml() : cur.kind === 'note' || cur.kind === 'notes' ? notesHtml() : newHtml();
 const redraw = () => { $('#view').innerHTML = html(); };
 const input = (path, label, value, { store: st = '', type = 'text', extra = '', error = path } = {}) => `<div class="field" data-field="${error}">
   <label for="f-${path}">${esc(label)}</label><input id="f-${path}" data-path="${path}" ${st ? `data-suggest="${st}" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="s-${path}"` : ''} type="${type}" value="${esc(value)}" autocomplete="off" enterkeyhint="next" ${extra}>
   ${st ? `<ul class="suggest" id="s-${path}" role="listbox" aria-label="Suggestions" hidden></ul>` : ''}<p class="error" role="alert" hidden></p></div>`;
+const area = (path, label, value, rows) => `<div class="field" data-field="${path}"><label for="f-${path}">${esc(label)}</label><textarea id="f-${path}" data-path="${path}" rows="${rows}">\n${esc(value)}</textarea><p class="error" role="alert" hidden></p></div>`;
 const tick = (path, label, on) => `<label class="tick"><input type="checkbox" data-path="${path}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
 const ends = save => `<p class="error" id="form-error" role="alert" hidden></p><div class="pair ends"><button class="button primary" type="submit">${save}</button><button class="button" type="button" data-cancel>Cancel</button></div>`;
 
 // The date in words, so day and month can't be mixed up whatever order the phone shows them in.
 const dateWords = d => /^\d{4}-\d\d-\d\d$/.test(d) ? `${new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long' })} ${fmt(d)}` : '';
+const openSetlists = new WeakSet();      // which bands' setlists are unfolded, so adding a band doesn't fold them again
+export function formToggle(e) {
+  const i = e.target.dataset?.setlist, b = i != null && cur?.form.bands?.[i]; if (!b) return;
+  if (e.target.open) openSetlists.add(b); else openSetlists.delete(b);
+}
 function gigHtml() {
   const f = cur.form, fest = f.where === 'festival';
   const shirtOptions = b => [['', 'None'], ['Y', 'Band T-shirt'], ['F', 'Festival T-shirt'], ...(['', 'Y', 'F'].includes(b.shirt) ? [] : [[b.shirt, b.shirt]])]
@@ -118,6 +131,7 @@ function gigHtml() {
     ${fest ? input('festival', 'Festival', f.festival.t, { store: 'festivals' }) : input('venue', 'Venue', f.venue.t, { store: 'venues' })}
     ${input('city', 'City', f.city.t, { store: 'cities' })}
     ${input('type', 'Type', f.type, { store: 'types', extra: 'placeholder="Such as Tour or Festival"' })}
+    ${input('price', 'Ticket price', f.price, { extra: 'inputmode="decimal" placeholder="Optional" aria-describedby="price-help"' })}<p class="note" id="price-help">What you paid for your own ticket, in Australian dollars. Type 0 if it was free.</p>
     <h2>Bands</h2>
     ${f.bands.map((b, i) => `<fieldset class="band"><legend>Band ${i + 1}</legend>
       ${input(`bands-${i}-name`, 'Band name', b.name.t, { store: 'bands', error: `band-${i}` })}
@@ -125,6 +139,8 @@ function gigHtml() {
       <div class="ticks">${tick(`bands-${i}-headliner`, 'Headliner', b.headliner)}${tick(`bands-${i}-intl`, 'International', b.intl)}</div>
       <div class="field"><label for="f-bands-${i}-shirt">T-shirt</label><select id="f-bands-${i}-shirt" data-path="bands-${i}-shirt">${shirtOptions(b)}</select></div>
       ${input(`bands-${i}-notes`, 'Notes', b.notes)}
+      <details class="setlist" data-setlist="${i}" ${openSetlists.has(b) ? 'open' : ''}><summary>Setlist${b.setlist || b.link ? ' (added)' : ''}</summary>
+        ${area(`bands-${i}-setlist`, 'Setlist, one song on each line', b.setlist, 5)}${input(`bands-${i}-link`, 'Link to a setlist', b.link, { type: 'url', extra: 'placeholder="Such as on setlist.fm"' })}</details>
       ${b.ownCity ? input(`bands-${i}-ownCity`, 'City (this band only)', b.ownCity.t, { store: 'cities' }) : ''}
       ${b.ownType != null ? input(`bands-${i}-ownType`, 'Type (this band only)', b.ownType, { store: 'types' }) : ''}
       <button type="button" class="small danger" data-remove-band="${i}" aria-label="Remove band ${i + 1}">Remove band</button></fieldset>`).join('')}
@@ -140,6 +156,11 @@ function shirtHtml() {
     ${input('festival', 'Festival', f.festival.t, { store: 'festivals' })}${input('year', 'Year', f.year, { extra: 'inputmode="numeric" maxlength="4"' })}
     ${input('type', 'Type', f.type, { extra: 'placeholder="Such as T-shirt or Hoodie"' })}${input('description', 'Description', f.description)}${ends('Save T-shirt')}</form>
     ${cur.target ? '<button class="danger" data-delete-shirt>Delete this T-shirt</button>' : ''}`;
+}
+function notesHtml() {
+  const quick = cur.kind === 'note';
+  return `<h1>${TITLE[cur.kind]}</h1><p class="note">${esc(gigName(cur.target))}</p><form data-form novalidate>${area('text', quick ? 'Note' : 'Notes about the whole gig', cur.form.text, quick ? 5 : 12)}
+    ${ends('Save')}</form>`;
 }
 function newHtml() {
   const f = cur.form, metal = M.metalCount(app.state);
@@ -188,12 +209,12 @@ export function formInput(e) {
   keepDraft();
 }
 export function formKey(e) {
-  if (!cur || e.key !== 'Enter' || !e.target.dataset?.path || ['rename', 'friend', 'genre'].includes(cur.kind)) return;
+  if (!cur || e.key !== 'Enter' || e.target.tagName === 'TEXTAREA' || !e.target.dataset?.path || ['rename', 'friend', 'genre'].includes(cur.kind)) return;
   e.preventDefault();
   if (e.target.dataset.path === 'friendTyped' && text(e.target.value)) { hideSuggestions(); takeFriend(cur); return; }
                                              // Enter moves on; only the Save button saves
   hideSuggestions();
-  const all = [...document.querySelectorAll('[data-form] input, [data-form] select')]; all[all.indexOf(e.target) + 1]?.focus();
+  const all = [...document.querySelectorAll('[data-form] input, [data-form] select, [data-form] textarea')].filter(x => !x.closest('details:not([open])')); all[all.indexOf(e.target) + 1]?.focus();
 }
 // The friends list pushes Save gig down instead of covering it, so it stays put here: closing it would move the button mid-tap.
 export function formFocusOut(e) {
@@ -242,7 +263,7 @@ function showProblems(list) {
   document.querySelectorAll('[data-form] .error').forEach(p => { p.hidden = true; });
   for (const p of list) { const el = $(`[data-field="${p.field}"] .error`); if (el) { el.textContent = p.message; el.hidden = false; } }
   const all = $('#form-error'); all.hidden = !list.length; all.textContent = list.length ? `Not saved. ${list.map(p => p.message).join(' ')}` : '';
-  if (list.length) { const el = $(`[data-field="${list[0].field}"] input`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); }
+  if (list.length) { const el = $(`[data-field="${list[0].field}"] :is(input, textarea)`), folded = el?.closest('details'); if (folded) folded.open = true; el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); }
 }
 
 // "Did you mean...?" for look-alike names and old names. Returns the choices, or null to go back to typing.
@@ -286,7 +307,7 @@ const howManyLinks = id => plural([...app.state.gigs.values()].filter(g => !g.de
 export async function submitForm() {
   const c = cur; if (!c || c.saving || c.busy) return;
   c.busy = true;
-  try { await (c.kind === 'gig' ? submitGig(c) : c.kind === 'shirt' ? submitShirt(c) : c.kind === 'rename' ? submitRename(c) : submitNew(c)); } finally { c.busy = false; }
+  try { await (c.kind === 'gig' ? submitGig(c) : c.kind === 'shirt' ? submitShirt(c) : c.kind === 'rename' ? submitRename(c) : c.kind === 'note' || c.kind === 'notes' ? submitNotes(c) : submitNew(c)); } finally { c.busy = false; }
 }
 
 class Changed extends Error {}
@@ -296,8 +317,10 @@ async function save(c, what, fn, done) {
   for (;;) {
     try { out = await change(tx => { if (c.target && !c.force && c.check(tx.state) !== c.base) throw new Changed(); return fn(tx); }, { dropDrafts: [c.key] }); break; } catch (e) {
       c.saving = false; keepDraft();
+      if (e instanceof M.Refused) { showProblems([{ field: 'text', message: e.message }]); return false; }
       if (!(e instanceof Changed)) { await notSaved(e, what, saveBackup); return false; }
       const gone = c.check(app.state) === 'gone';
+      if (gone && 'text' in c.form) { await tell('This gig was deleted', '<p>Your typing is still here. To save it, first restore the gig from Settings, then Recently deleted.</p>'); return false; }
       const v = await ask(gone ? 'This was deleted' : 'This was changed in another window',
         gone ? '<p>It was deleted after you opened it here. Your typing is still here.</p>' : '<p>Newer changes were saved after you opened it here, so yours were not saved over them. Your typing is still here.</p>',
         [{ label: gone ? 'Save mine as a new one' : 'Use mine instead', value: 'force' }, ...(gone ? [] : [{ label: 'Open the newer version', value: 'open' }]), { label: 'Go back to my typing', value: null, primary: true }]);
@@ -326,6 +349,14 @@ async function submitGig(c) {
     c.okTwice = twice;
   }
   await save(c, 'The gig', tx => M.saveGig(tx, f, choices), id => { toast('Gig saved'); location.replace(link('gig', id)); });
+}
+async function submitNotes(c) {
+  const v = c.form.text, quick = c.kind === 'note', base = c.base.slice(1);
+  const problem = quick && !prose(v) ? 'Type a note first.' : tooLong(v) ? M.NOTES_FULL : '';
+  showProblems(problem ? [{ field: 'text', message: problem }] : []); if (problem) return;
+  // Something added at the end since, such as a quick note, is kept with these changes. Any other change is a clash.
+  c.check = s => { const now = M.notesNow(s, c.target); return now == null ? 'gone' : quick || M.addedSince(base, now) != null ? c.base : 'changed'; };
+  await save(c, quick ? 'The note' : 'The notes', tx => quick ? M.addNote(tx, c.target, v) : M.editNotes(tx, c.target, v, base), id => { toast(quick ? 'Note saved' : 'Notes saved'); location.replace(link('gig', id)); });
 }
 async function submitShirt(c) {
   const problems = M.shirtProblems(c.form); showProblems(problems); if (problems.length) return;

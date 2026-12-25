@@ -10,6 +10,8 @@ export function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
 }
+// Tells a screen reader something that is already clear on screen.
+export const say = msg => { $('#say').textContent = msg; };
 export const hideToast = () => { $('#toast').hidden = true; };
 
 // Asks a question and waits. body is HTML: escape any names in it. Resolves to the chosen button's value, or null if dismissed.

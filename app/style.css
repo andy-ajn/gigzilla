@@ -101,3 +101,37 @@ dialog h2{margin:0 0 8px;font-size:19px;overflow-wrap:anywhere}dialog p{margin:8
 .flag{color:var(--danger)}
 .numbers td,.numbers tr:first-child th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 #lookup-progress:empty{display:none}#lookup-progress{font-weight:600}
+
+/* Ratings, notes, prices and setlists */
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;min-height:44px}.stars{display:flex;margin-left:-9px}
+.stars button{position:relative;flex:none;width:44px;height:44px;padding:9px;border:0;border-radius:12px;background:none;color:var(--accent);touch-action:manipulation}
+.stars svg{display:block;width:26px;height:26px;fill:none;stroke:var(--dim);stroke-width:1.6;stroke-linejoin:round}
+.stars button>span{position:absolute;inset:0;overflow:hidden}.stars button>span svg{position:absolute;left:9px;top:9px;fill:currentColor;stroke:currentColor}
+.rate b{font-size:17px}.rate .dim{font-size:15px;color:var(--dim);font-weight:400}
+.link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font-size:14px}
+.chips+.rate{margin-top:10px}.list.bands li{padding-bottom:6px}.list.bands details{margin:2px 0 8px;padding-bottom:1px}.list.bands details a{display:inline;padding:0;color:var(--accent)}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}
+.average b{color:var(--accent);font-size:18px}
+textarea{display:block;width:100%;min-width:0;padding:11px 12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);resize:vertical}
+.band textarea,.band details{background:var(--bg)}.band details .field input,.band details textarea{background:var(--card)}
+.now h2{margin:0}.now h2 a{color:var(--text);font-size:20px;overflow-wrap:anywhere}.now p:first-child{color:var(--accent);font-weight:700}main .now{margin:0 0 14px}
+#price-help{margin-top:-6px}
+/* Photos */
+h3{font-size:14px;font-weight:600;color:var(--dim);margin:12px 0 6px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.photos a{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card)}.photos img{display:block;width:100%;height:100%;object-fit:cover}
+.photos img:not([src]),.thumb:not([src]){visibility:hidden}
+.thumb{flex:none;width:56px;height:56px;object-fit:cover;border-radius:8px}.rows li>span{flex:1;min-width:0}.rows .link{padding:0}
+.unreadable{display:flex;align-items:center;justify-content:center;height:100%;padding:6px;font-size:12px;text-align:center;color:var(--dim)}.rows .unreadable{flex:none!important;width:56px;font-size:10px}
+.toggle.three{grid-template-columns:repeat(3,1fr)}.toggle.three button{min-height:44px;padding:10px 4px;font-size:15px}
+/* One photo, filling the screen */
+body.viewing{padding:0;overflow:hidden}.viewing header,.viewing #tabs,.viewing #banners{display:none}.viewing main{max-width:none;padding:0}
+.viewer{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.viewbar{display:flex;align-items:center;gap:6px;padding:6px 8px}.viewbar h1{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.25}.viewbar small{display:block;color:var(--dim);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewbar button{flex:none;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--accent);font-size:14px;font-weight:600}
+.viewer svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage img{max-width:100%;max-height:100%;-webkit-touch-callout:none}
+.step{position:absolute;left:6px;top:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-top:-22px;padding:0;border:0;border-radius:22px;background:#0009;color:#fff}.step.next{left:auto;right:6px}.zoomed .step{display:none}
+.viewtools{width:100%;max-width:640px;margin:auto;padding:10px 12px 0}.viewtools .pair>*{margin:8px 0}
+.pair .button{padding-left:6px;padding-right:6px}dialog .pair{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px}
