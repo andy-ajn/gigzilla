@@ -20,7 +20,7 @@ Andy can jot a note at the gig in two taps, rate the gig and any of its bands, a
 
 ## How it should work
 
-**[Andy]** marks his decisions, from his request on 24 December 2026 and the [product brief](../product-brief.md). **[Q1]** to **[Q4]** mark suggestions that depend on an open question. **Everything else is a proposal, which he accepts by approving this spec.** Earlier specs still apply, except where "Changes to earlier specs" says otherwise.
+**[Andy]** marks his decisions, from his request on 24 December 2026 his answers on 26 December 2026, and the [product brief](../product-brief.md). **Everything else is a proposal, which he accepts by approving this spec.** Earlier specs still apply, except where "Changes to earlier specs" says otherwise.
 
 Ratings, notes and photos are added on the gig's own page, not in the edit form. Everything here is optional.
 
@@ -36,7 +36,7 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
 ### Ratings
 
 - Rate the gig, and separately any band that played. **[Andy]**
-- One to five stars, with half stars. **[Q1]** Tap a star for a whole number. Tap the same star again for the half below it, so tapping the fourth star twice gives 3½. **Clear** removes the rating.
+- One to five stars, with half stars. **[Andy]** Tap a star for a whole number. Tap the same star again for the half below it, so tapping the fourth star twice gives 3½. **Clear** removes the rating.
 - It saves as soon as you tap.
 - A band or gig you haven't rated shows as "Not rated". It never counts as zero. **[Andy]**
 - The gig's rating is your own overall score. It isn't worked out from the bands.
@@ -57,20 +57,20 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
 
 ### Ticket price
 
-- One amount for each gig, in Australian dollars: what you paid for your own ticket. **[Q3]** It is entered on the add and edit gig screens. Zero means free, and blank means not recorded.
+- One amount for each gig, in Australian dollars: what you paid for your own ticket. **[Andy]** It is entered on the add and edit gig screens. Zero means free, and blank means not recorded.
 - For a multi-day festival ticket, put the whole price on one day.
 - Stats shows the total spent and the amount for each year, with how many gigs have a price. Past gigs only.
 
 ### Setlists
 
-- Each band at a gig can have a setlist, a link to one (such as on setlist.fm), or both. **[Q4]** They are entered on the add and edit gig screens, folded away until tapped.
+- Each band at a gig can have a setlist, a link to one (such as on setlist.fm), or both. **[Andy]** They are entered on the add and edit gig screens, folded away until tapped.
 - The gig's page shows the setlist folded under the band. A link opens in the browser and needs a signal. Only web links (`http` or `https`) are accepted.
 - The app doesn't fetch setlists. Nothing is sent until you tap a link.
 
 ### Backup
 
 - A backup holds everything, photos included. **[Andy: photos come back when a backup is restored]**
-- Settings offers two: **Save a backup**, with everything, and **Save without photos**, which is small and quick. **[Q2]** Each says roughly how big the file will be.
+- Settings offers two: **Save a backup**, with everything, and **Save without photos**, which is small and quick. **[Andy]** Each says roughly how big the file will be.
 - Restoring a backup made without photos keeps the photos already on this phone, for gigs that are in the backup. Before going ahead, it says how many photos will be kept and how many removed.
 - If some photos in a backup are damaged but the records are sound, the app says how many, and offers to restore everything else.
 - A reminder also appears after 20 new photos. A backup without photos doesn't clear that part of the reminder.
@@ -193,13 +193,14 @@ It also has the gig note "Rained all day" and 3 photos on 18 January 2020, one o
 
 ## Open questions
 
-Each has a suggested answer, which the spec already uses.
+None are open. Andy answered all four on 26 December 2026:
 
-1. **What rating scale?** *Suggested: five stars, with half stars.*
-2. **Should a normal backup include the photos?** *Suggested: yes, with a second button to save a small one without them.*
-3. **What does ticket price mean?** *Suggested: what you paid for your own ticket, in Australian dollars, with a yearly total in Stats.*
-4. **Does a setlist belong to each band, or to the whole gig?** *Suggested: each band.*
+1. **What rating scale?** *Five stars, with half stars.*
+2. **Should a normal backup include the photos?** *Yes, with a second button to save a small one without them.*
+3. **What does ticket price mean?** *What you paid for your own ticket, in Australian dollars, with a yearly total in Stats.*
+4. **Does a setlist belong to each band, or to the whole gig?** *Each band.*
 
 ## History
 
 - 2026-12-24: Drafted from Andy's request and the product brief.
+- 2026-12-26: Andy answered the four questions, agreeing with each suggestion. No change to the behaviour.
