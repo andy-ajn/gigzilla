@@ -20,7 +20,7 @@ Andy can jot a note at the gig in two taps, rate the gig and any of its bands, a
 
 ## How it should work
 
-**[Andy]** marks his decisions, from his request on 24 December 2026 his answers on 26 December 2026, and the [product brief](../product-brief.md). **Everything else is a proposal, which he accepts by approving this spec.** Earlier specs still apply, except where "Changes to earlier specs" says otherwise.
+**[Andy]** marks his decisions, from his request on 24 December 2026, his answers on 26 December 2026, and the [product brief](../product-brief.md). **Everything else is a proposal, which he accepts by approving this spec.** Earlier specs still apply, except where "Changes to earlier specs" says otherwise.
 
 Ratings, notes and photos are added on the gig's own page, not in the edit form. Everything here is optional.
 
