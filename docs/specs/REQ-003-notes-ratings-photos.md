@@ -1,9 +1,9 @@
 ---
 id: REQ-003
 title: Notes, ratings and photos for each gig
-status: draft
+status: approved
 created: 2026-12-24
-approved:
+approved: 2026-12-26
 release:
 issue:
 ---
@@ -204,3 +204,4 @@ None are open. Andy answered all four on 26 December 2026:
 
 - 2026-12-24: Drafted from Andy's request and the product brief.
 - 2026-12-26: Andy answered the four questions, agreeing with each suggestion. No change to the behaviour.
+- 2026-12-26: Approved by Andy.
