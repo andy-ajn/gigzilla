@@ -1,0 +1,1056 @@
+{
+ "version": 2,
+ "stores": {
+  "bands": [
+   [
+    "2d9a80a1-da22-456a-9b43-dee63e6b54e2",
+    {
+     "id": "2d9a80a1-da22-456a-9b43-dee63e6b54e2",
+     "name": "Paper Lanterns",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.699Z",
+     "genreId": "genre-rock"
+    }
+   ],
+   [
+    "3615f7e5-f7b9-458b-980f-20df42f85647",
+    {
+     "id": "3615f7e5-f7b9-458b-980f-20df42f85647",
+     "name": "Velvet Harbour",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.502Z",
+     "genreId": "genre-thrash"
+    }
+   ],
+   [
+    "ba08fb50-f156-42a8-8097-7fa5ec69a5a9",
+    {
+     "id": "ba08fb50-f156-42a8-8097-7fa5ec69a5a9",
+     "name": "Night Ferry",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.599Z",
+     "genreId": "genre-doom"
+    }
+   ],
+   [
+    "c88e31a5-96e8-4857-9990-015e5c420c0e",
+    {
+     "id": "c88e31a5-96e8-4857-9990-015e5c420c0e",
+     "name": "Tin Comets",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ],
+  "cities": [
+   [
+    "9cac6723-77fc-44c9-a755-a8f4f4436ea4",
+    {
+     "id": "9cac6723-77fc-44c9-a755-a8f4f4436ea4",
+     "name": "Sydney",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "e17cd90e-ec50-4b0e-bb69-f5a82f977662",
+    {
+     "id": "e17cd90e-ec50-4b0e-bb69-f5a82f977662",
+     "name": "Geelong",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "fdc552fa-eb73-4d02-a8aa-f38758f53c09",
+    {
+     "id": "fdc552fa-eb73-4d02-a8aa-f38758f53c09",
+     "name": "Melbourne",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ],
+  "drafts": [
+   [
+    "gig:038e6cf2-77fe-4251-9aa0-c875fa932581",
+    {
+     "key": "gig:038e6cf2-77fe-4251-9aa0-c875fa932581",
+     "kind": "gig",
+     "target": "038e6cf2-77fe-4251-9aa0-c875fa932581",
+     "store": null,
+     "form": {
+      "gigId": "038e6cf2-77fe-4251-9aa0-c875fa932581",
+      "date": "2019-03-14",
+      "where": "venue",
+      "venue": {
+       "t": "Corner Arcade",
+       "o": "Corner Arcade",
+       "id": "6d081a84-5294-47ed-9e61-7a164d96ab4b"
+      },
+      "festival": {
+       "t": "",
+       "o": "",
+       "id": null
+      },
+      "city": {
+       "t": "Melbourne",
+       "o": "Melbourne",
+       "id": "fdc552fa-eb73-4d02-a8aa-f38758f53c09"
+      },
+      "type": "Tour",
+      "bands": [
+       {
+        "setId": "6a9e7c07-4961-47c7-b668-31d1242ea88c",
+        "name": {
+         "t": "Velvet Harbour",
+         "o": "Velvet Harbour",
+         "id": "3615f7e5-f7b9-458b-980f-20df42f85647"
+        },
+        "stage": {
+         "t": "",
+         "o": "",
+         "id": null
+        },
+        "headliner": true,
+        "intl": true,
+        "shirt": "Y",
+        "notes": ""
+       },
+       {
+        "setId": "4a2a246e-9479-40b7-87b9-4f89e45aac3a",
+        "name": {
+         "t": "Paper Lanterns",
+         "o": "Paper Lanterns",
+         "id": "2d9a80a1-da22-456a-9b43-dee63e6b54e2"
+        },
+        "stage": {
+         "t": "",
+         "o": "",
+         "id": null
+        },
+        "headliner": false,
+        "intl": false,
+        "shirt": "",
+        "notes": "Half typed"
+       }
+      ],
+      "removed": [],
+      "friends": [
+       {
+        "id": "1ce520ce-99c2-4f1e-969f-08310e79ba12",
+        "t": "Alex"
+       }
+      ],
+      "friendTyped": "Jor"
+     },
+     "start": "{\"gigId\":\"038e6cf2-77fe-4251-9aa0-c875fa932581\",\"date\":\"2019-03-14\",\"where\":\"venue\",\"venue\":{\"t\":\"Corner Arcade\",\"o\":\"Corner Arcade\",\"id\":\"6d081a84-5294-47ed-9e61-7a164d96ab4b\"},\"festival\":{\"t\":\"\",\"o\":\"\",\"id\":null},\"city\":{\"t\":\"Melbourne\",\"o\":\"Melbourne\",\"id\":\"fdc552fa-eb73-4d02-a8aa-f38758f53c09\"},\"type\":\"Tour\",\"bands\":[{\"setId\":\"6a9e7c07-4961-47c7-b668-31d1242ea88c\",\"name\":{\"t\":\"Velvet Harbour\",\"o\":\"Velvet Harbour\",\"id\":\"3615f7e5-f7b9-458b-980f-20df42f85647\"},\"stage\":{\"t\":\"\",\"o\":\"\",\"id\":null},\"headliner\":true,\"intl\":true,\"shirt\":\"Y\",\"notes\":\"\"},{\"setId\":\"4a2a246e-9479-40b7-87b9-4f89e45aac3a\",\"name\":{\"t\":\"Paper Lanterns\",\"o\":\"Paper Lanterns\",\"id\":\"2d9a80a1-da22-456a-9b43-dee63e6b54e2\"},\"stage\":{\"t\":\"\",\"o\":\"\",\"id\":null},\"headliner\":false,\"intl\":false,\"shirt\":\"\",\"notes\":\"Great opener\"}],\"removed\":[],\"friends\":[{\"id\":\"1ce520ce-99c2-4f1e-969f-08310e79ba12\",\"t\":\"Alex\"}],\"friendTyped\":\"\"}",
+     "base": "[\"2019-03-14\",\"6d081a84-5294-47ed-9e61-7a164d96ab4b\",0,\"fdc552fa-eb73-4d02-a8aa-f38758f53c09\",\"Tour\",[[\"6a9e7c07-4961-47c7-b668-31d1242ea88c\",\"3615f7e5-f7b9-458b-980f-20df42f85647\",0,true,true,\"Y\",\"\",0,0],[\"4a2a246e-9479-40b7-87b9-4f89e45aac3a\",\"2d9a80a1-da22-456a-9b43-dee63e6b54e2\",0,false,false,\"\",\"Great opener\",0,0]],[\"1ce520ce-99c2-4f1e-969f-08310e79ba12\"]]",
+     "savedAt": "2026-12-23T01:00:02.363Z"
+    }
+   ]
+  ],
+  "festivals": [
+   [
+    "a5dcf9fe-e5f4-4ec8-ab0f-c81c06e9a4f0",
+    {
+     "id": "a5dcf9fe-e5f4-4ec8-ab0f-c81c06e9a4f0",
+     "name": "Saltbush Festival",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ],
+  "friends": [
+   [
+    "1ce520ce-99c2-4f1e-969f-08310e79ba12",
+    {
+     "id": "1ce520ce-99c2-4f1e-969f-08310e79ba12",
+     "name": "Alex",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.549Z"
+    }
+   ],
+   [
+    "bd84cd5a-6097-47f1-88d8-6b7e8eab176c",
+    {
+     "id": "bd84cd5a-6097-47f1-88d8-6b7e8eab176c",
+     "name": "Sam",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:01.048Z"
+    }
+   ]
+  ],
+  "genres": [
+   [
+    "genre-black",
+    {
+     "id": "genre-black",
+     "name": "Black metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "black"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-blues",
+    {
+     "id": "genre-blues",
+     "name": "Blues and jazz",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "blues"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-classical",
+    {
+     "id": "genre-classical",
+     "name": "Classical",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "classical"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-core",
+    {
+     "id": "genre-core",
+     "name": "Metalcore and deathcore",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "core"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-death",
+    {
+     "id": "genre-death",
+     "name": "Death metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "death"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-doom",
+    {
+     "id": "genre-doom",
+     "name": "Doom and stoner metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "doom"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-electronic",
+    {
+     "id": "genre-electronic",
+     "name": "Electronic",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "electronic"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-folk",
+    {
+     "id": "genre-folk",
+     "name": "Folk and country",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "folk"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-heavy",
+    {
+     "id": "genre-heavy",
+     "name": "Heavy metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "heavy"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-hiphop",
+    {
+     "id": "genre-hiphop",
+     "name": "Hip hop",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "hiphop"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-indie",
+    {
+     "id": "genre-indie",
+     "name": "Alternative and indie",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "indie"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-nu",
+    {
+     "id": "genre-nu",
+     "name": "Nu and alternative metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "nu"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-other",
+    {
+     "id": "genre-other",
+     "name": "Other",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "other"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-othermetal",
+    {
+     "id": "genre-othermetal",
+     "name": "Other metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "othermetal"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-pop",
+    {
+     "id": "genre-pop",
+     "name": "Pop",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "pop"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-power",
+    {
+     "id": "genre-power",
+     "name": "Power and symphonic metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "power"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-prog",
+    {
+     "id": "genre-prog",
+     "name": "Progressive metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "prog"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-punk",
+    {
+     "id": "genre-punk",
+     "name": "Punk and hardcore",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "punk"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-reggae",
+    {
+     "id": "genre-reggae",
+     "name": "Reggae and ska",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "reggae"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-rock",
+    {
+     "id": "genre-rock",
+     "name": "Rock",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "rock"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-soul",
+    {
+     "id": "genre-soul",
+     "name": "Soul and R&B",
+     "oldNames": [],
+     "metal": false,
+     "starters": [
+      "soul"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ],
+   [
+    "genre-thrash",
+    {
+     "id": "genre-thrash",
+     "name": "Thrash metal",
+     "oldNames": [],
+     "metal": true,
+     "starters": [
+      "thrash"
+     ],
+     "createdAt": "2026-12-23T01:00:00.225Z"
+    }
+   ]
+  ],
+  "gigs": [
+   [
+    "038e6cf2-77fe-4251-9aa0-c875fa932581",
+    {
+     "id": "038e6cf2-77fe-4251-9aa0-c875fa932581",
+     "date": "2019-03-14",
+     "festivalId": null,
+     "venueId": "6d081a84-5294-47ed-9e61-7a164d96ab4b",
+     "cityId": "fdc552fa-eb73-4d02-a8aa-f38758f53c09",
+     "type": "Tour",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.963Z",
+     "friendIds": [
+      "1ce520ce-99c2-4f1e-969f-08310e79ba12"
+     ]
+    }
+   ],
+   [
+    "72de20ee-8e1b-4679-a030-a95e9afc9d87",
+    {
+     "id": "72de20ee-8e1b-4679-a030-a95e9afc9d87",
+     "date": "2027-02-20",
+     "festivalId": null,
+     "venueId": "5adafcf4-0ed5-4f25-a771-e217e6ff87e9",
+     "cityId": "fdc552fa-eb73-4d02-a8aa-f38758f53c09",
+     "type": "Tour",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.963Z",
+     "friendIds": [
+      "1ce520ce-99c2-4f1e-969f-08310e79ba12"
+     ]
+    }
+   ],
+   [
+    "7bc59181-e66f-4519-b1e9-3f7a16414d3b",
+    {
+     "id": "7bc59181-e66f-4519-b1e9-3f7a16414d3b",
+     "date": "2022-07-02",
+     "festivalId": null,
+     "venueId": "0025bc08-c4ac-45f5-9e32-1f0534290f38",
+     "cityId": null,
+     "type": "Tour",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.897Z",
+     "deletedAt": "2026-12-23T01:00:01.897Z"
+    }
+   ],
+   [
+    "7ede45cc-166e-4590-ba09-812e980ee8f9",
+    {
+     "id": "7ede45cc-166e-4590-ba09-812e980ee8f9",
+     "date": "2020-01-18",
+     "festivalId": "a5dcf9fe-e5f4-4ec8-ab0f-c81c06e9a4f0",
+     "venueId": null,
+     "cityId": "e17cd90e-ec50-4b0e-bb69-f5a82f977662",
+     "type": "Festival",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.397Z",
+     "friendIds": [
+      "1ce520ce-99c2-4f1e-969f-08310e79ba12",
+      "bd84cd5a-6097-47f1-88d8-6b7e8eab176c"
+     ]
+    }
+   ],
+   [
+    "8bab90b3-88aa-4a28-a482-fd61af558f3b",
+    {
+     "id": "8bab90b3-88aa-4a28-a482-fd61af558f3b",
+     "date": "2022-07-02",
+     "festivalId": null,
+     "venueId": "5adafcf4-0ed5-4f25-a771-e217e6ff87e9",
+     "cityId": "9cac6723-77fc-44c9-a755-a8f4f4436ea4",
+     "type": "Sideshow",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.397Z",
+     "friendIds": [
+      "bd84cd5a-6097-47f1-88d8-6b7e8eab176c"
+     ]
+    }
+   ],
+   [
+    "b00e1692-7d2e-4880-883c-5f8e4908d375",
+    {
+     "id": "b00e1692-7d2e-4880-883c-5f8e4908d375",
+     "date": "2020-01-19",
+     "festivalId": "a5dcf9fe-e5f4-4ec8-ab0f-c81c06e9a4f0",
+     "venueId": null,
+     "cityId": "e17cd90e-ec50-4b0e-bb69-f5a82f977662",
+     "type": "Festival",
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:01.397Z",
+     "friendIds": [
+      "1ce520ce-99c2-4f1e-969f-08310e79ba12",
+      "bd84cd5a-6097-47f1-88d8-6b7e8eab176c"
+     ]
+    }
+   ]
+  ],
+  "lookup": [],
+  "meta": [
+   [
+    "app",
+    {
+     "rev": 10,
+     "records": 9,
+     "changes": {
+      "gigs": [],
+      "bands": [],
+      "other": false,
+      "since": null
+     },
+     "lastBackup": {
+      "at": "2026-12-23T01:00:01.980Z"
+     },
+     "snoozeUntil": null
+    }
+   ],
+   [
+    "reports",
+    [
+     {
+      "id": "3e880560-67c5-417b-a5de-6de56e973706",
+      "fileName": "sample-a.xlsx",
+      "at": "2026-12-23T01:00:00.422Z",
+      "fresh": false,
+      "counts": {
+       "new": 9,
+       "here": 0,
+       "changed": 0,
+       "clashes": 0,
+       "removed": 0,
+       "deleted": 0,
+       "skipped": 2,
+       "merged": 1,
+       "different": 0,
+       "newShirts": 1
+      },
+      "news": [
+       {
+        "row": 2,
+        "v": {
+         "date": "2019-03-14",
+         "band": "Velvet Harbour",
+         "venue": "Corner Arcade",
+         "city": "Melbourne",
+         "type": "Tour",
+         "festival": "",
+         "notes": "",
+         "headliner": "Y",
+         "intl": "Y",
+         "shirt": "Y",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 3,
+        "v": {
+         "date": "2019-03-14",
+         "band": "Paper Lanterns",
+         "venue": "Corner Arcade",
+         "city": "Melbourne",
+         "type": "Tour",
+         "festival": "",
+         "notes": "Great opener",
+         "headliner": "",
+         "intl": "",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 4,
+        "v": {
+         "date": "2020-01-18",
+         "band": "Tin Comets",
+         "venue": "River Stage",
+         "city": "Geelong",
+         "type": "Festival",
+         "festival": "Saltbush Festival",
+         "notes": "",
+         "headliner": "Y",
+         "intl": "Y",
+         "shirt": "F",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 5,
+        "v": {
+         "date": "2020-01-18",
+         "band": "Velvet Harbour",
+         "venue": "River Stage",
+         "city": "Geelong",
+         "type": "Festival",
+         "festival": "Saltbush Festival",
+         "notes": "",
+         "headliner": "",
+         "intl": "Y",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 6,
+        "v": {
+         "date": "2020-01-18",
+         "band": "Night Ferry",
+         "venue": "Hill Stage",
+         "city": "Geelong",
+         "type": "Festival",
+         "festival": "Saltbush Festival",
+         "notes": "",
+         "headliner": "Y",
+         "intl": "",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 7,
+        "v": {
+         "date": "2020-01-19",
+         "band": "Paper Lanterns",
+         "venue": "Hill Stage",
+         "city": "Geelong",
+         "type": "Festival",
+         "festival": "Saltbush Festival",
+         "notes": "",
+         "headliner": "",
+         "intl": "",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 8,
+        "v": {
+         "date": "2022-07-02",
+         "band": "Night Ferry",
+         "venue": "Town Hall",
+         "city": "Sydney",
+         "type": "Sideshow",
+         "festival": "",
+         "notes": "",
+         "headliner": "Y",
+         "intl": "",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 9,
+        "v": {
+         "date": "2022-07-02",
+         "band": "Tin Comets",
+         "venue": "Unknown venue",
+         "city": "",
+         "type": "Tour",
+         "festival": "",
+         "notes": "",
+         "headliner": "",
+         "intl": "Y",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       },
+       {
+        "row": 10,
+        "v": {
+         "date": "2027-02-20",
+         "band": "Velvet Harbour",
+         "venue": "Town Hall",
+         "city": "Melbourne",
+         "type": "Tour",
+         "festival": "",
+         "notes": "",
+         "headliner": "Y",
+         "intl": "Y",
+         "shirt": "",
+         "genre": "",
+         "friends": ""
+        },
+        "joins": null
+       }
+      ],
+      "newShirts": [
+       {
+        "row": 2,
+        "id": "",
+        "v": {
+         "festival": "Saltbush Festival",
+         "year": "2020",
+         "type": "T-shirt",
+         "description": "Black with dates"
+        }
+       }
+      ],
+      "different": [],
+      "deleted": [],
+      "deletedShirts": [],
+      "skipped": [
+       {
+        "row": 11,
+        "reason": "missing or unreadable date",
+        "contents": "31/02/2021 · Melbourne · Tin Comets · Corner Arcade · Tour · Y"
+       },
+       {
+        "row": 12,
+        "reason": "no band",
+        "contents": "5 May 2021 · Melbourne · Corner Arcade · Tour · Y"
+       }
+      ],
+      "merged": [
+       {
+        "field": "band",
+        "used": "Velvet Harbour",
+        "others": [
+         "The Velvet Harbour"
+        ]
+       }
+      ],
+      "duplicates": [],
+      "unread": [],
+      "newNames": [],
+      "fills": [],
+      "applied": [],
+      "notApplied": []
+     }
+    ]
+   ]
+  ],
+  "sets": [
+   [
+    "0a0758ac-46d9-411c-b11e-218886e2c0fa",
+    {
+     "id": "0a0758ac-46d9-411c-b11e-218886e2c0fa",
+     "gigId": "7ede45cc-166e-4590-ba09-812e980ee8f9",
+     "seq": 4,
+     "bandId": "3615f7e5-f7b9-458b-980f-20df42f85647",
+     "headliner": false,
+     "intl": true,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2020-01-18|velvetharbour|riverstage|saltbushfestival"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z",
+     "venueId": "3e310a21-da36-4e60-8984-5fd49d162d23"
+    }
+   ],
+   [
+    "1ebe9811-d18f-4517-83a6-69bf266847d2",
+    {
+     "id": "1ebe9811-d18f-4517-83a6-69bf266847d2",
+     "gigId": "7ede45cc-166e-4590-ba09-812e980ee8f9",
+     "seq": 5,
+     "bandId": "ba08fb50-f156-42a8-8097-7fa5ec69a5a9",
+     "headliner": true,
+     "intl": false,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2020-01-18|nightferry|hillstage|saltbushfestival"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z",
+     "venueId": "6725d7ed-4ef4-4eae-beca-dc98f9f07a08"
+    }
+   ],
+   [
+    "3629bc38-770d-4448-a345-becab987098c",
+    {
+     "id": "3629bc38-770d-4448-a345-becab987098c",
+     "gigId": "72de20ee-8e1b-4679-a030-a95e9afc9d87",
+     "seq": 9,
+     "bandId": "3615f7e5-f7b9-458b-980f-20df42f85647",
+     "headliner": true,
+     "intl": true,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2027-02-20|velvetharbour|townhall|"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "363e4c38-2147-4522-b1f7-f3da7de3823a",
+    {
+     "id": "363e4c38-2147-4522-b1f7-f3da7de3823a",
+     "gigId": "b00e1692-7d2e-4880-883c-5f8e4908d375",
+     "seq": 6,
+     "bandId": "2d9a80a1-da22-456a-9b43-dee63e6b54e2",
+     "headliner": false,
+     "intl": false,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2020-01-19|paperlanterns|hillstage|saltbushfestival"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z",
+     "venueId": "6725d7ed-4ef4-4eae-beca-dc98f9f07a08"
+    }
+   ],
+   [
+    "4a2a246e-9479-40b7-87b9-4f89e45aac3a",
+    {
+     "id": "4a2a246e-9479-40b7-87b9-4f89e45aac3a",
+     "gigId": "038e6cf2-77fe-4251-9aa0-c875fa932581",
+     "seq": 2,
+     "bandId": "2d9a80a1-da22-456a-9b43-dee63e6b54e2",
+     "headliner": false,
+     "intl": false,
+     "shirt": "",
+     "notes": "Great opener",
+     "origins": [
+      "2019-03-14|paperlanterns|cornerarcade|"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "4df5a71e-97ef-47aa-a624-19ff266a51eb",
+    {
+     "id": "4df5a71e-97ef-47aa-a624-19ff266a51eb",
+     "gigId": "8bab90b3-88aa-4a28-a482-fd61af558f3b",
+     "seq": 7,
+     "bandId": "ba08fb50-f156-42a8-8097-7fa5ec69a5a9",
+     "headliner": true,
+     "intl": false,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2022-07-02|nightferry|townhall|"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "6a9e7c07-4961-47c7-b668-31d1242ea88c",
+    {
+     "id": "6a9e7c07-4961-47c7-b668-31d1242ea88c",
+     "gigId": "038e6cf2-77fe-4251-9aa0-c875fa932581",
+     "seq": 1,
+     "bandId": "3615f7e5-f7b9-458b-980f-20df42f85647",
+     "headliner": true,
+     "intl": true,
+     "shirt": "Y",
+     "notes": "",
+     "origins": [
+      "2019-03-14|velvetharbour|cornerarcade|"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "70363639-669b-494b-ae69-44504e562331",
+    {
+     "id": "70363639-669b-494b-ae69-44504e562331",
+     "gigId": "7ede45cc-166e-4590-ba09-812e980ee8f9",
+     "seq": 3,
+     "bandId": "c88e31a5-96e8-4857-9990-015e5c420c0e",
+     "headliner": true,
+     "intl": true,
+     "shirt": "F",
+     "notes": "",
+     "origins": [
+      "2020-01-18|tincomets|riverstage|saltbushfestival"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z",
+     "venueId": "3e310a21-da36-4e60-8984-5fd49d162d23"
+    }
+   ],
+   [
+    "d60b2207-9095-4161-9537-895b9f521ae9",
+    {
+     "id": "d60b2207-9095-4161-9537-895b9f521ae9",
+     "gigId": "7bc59181-e66f-4519-b1e9-3f7a16414d3b",
+     "seq": 8,
+     "bandId": "c88e31a5-96e8-4857-9990-015e5c420c0e",
+     "headliner": false,
+     "intl": true,
+     "shirt": "",
+     "notes": "",
+     "origins": [
+      "2022-07-02|tincomets|unknownvenue|"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ],
+  "shirts": [
+   [
+    "645cf9d2-008a-469e-b2f4-911a52b02dbf",
+    {
+     "id": "645cf9d2-008a-469e-b2f4-911a52b02dbf",
+     "seq": 1,
+     "festivalId": "a5dcf9fe-e5f4-4ec8-ab0f-c81c06e9a4f0",
+     "year": "2020",
+     "type": "T-shirt",
+     "description": "Black with dates",
+     "origins": [
+      "shirt|saltbushfestival|2020|tshirt|blackwithdates"
+     ],
+     "createdAt": "2026-12-23T01:00:00.419Z",
+     "updatedAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ],
+  "venues": [
+   [
+    "0025bc08-c4ac-45f5-9e32-1f0534290f38",
+    {
+     "id": "0025bc08-c4ac-45f5-9e32-1f0534290f38",
+     "name": "Unknown venue",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "3e310a21-da36-4e60-8984-5fd49d162d23",
+    {
+     "id": "3e310a21-da36-4e60-8984-5fd49d162d23",
+     "name": "River Stage",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "5adafcf4-0ed5-4f25-a771-e217e6ff87e9",
+    {
+     "id": "5adafcf4-0ed5-4f25-a771-e217e6ff87e9",
+     "name": "Town Hall",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "6725d7ed-4ef4-4eae-beca-dc98f9f07a08",
+    {
+     "id": "6725d7ed-4ef4-4eae-beca-dc98f9f07a08",
+     "name": "Hill Stage",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ],
+   [
+    "6d081a84-5294-47ed-9e61-7a164d96ab4b",
+    {
+     "id": "6d081a84-5294-47ed-9e61-7a164d96ab4b",
+     "name": "Corner Arcade",
+     "oldNames": [],
+     "createdAt": "2026-12-23T01:00:00.419Z"
+    }
+   ]
+  ]
+ }
+}

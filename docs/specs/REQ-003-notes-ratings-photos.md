@@ -1,7 +1,7 @@
 ---
 id: REQ-003
 title: Notes, ratings and photos for each gig
-status: approved
+status: in-build
 created: 2026-12-24
 approved: 2026-12-26
 release:
