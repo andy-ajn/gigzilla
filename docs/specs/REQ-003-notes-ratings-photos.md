@@ -1,7 +1,7 @@
 ---
 id: REQ-003
 title: Notes, ratings and photos for each gig
-status: built
+status: verified
 created: 2026-12-24
 approved: 2026-12-26
 release:
@@ -206,3 +206,4 @@ None are open. Andy answered all four on 26 December 2026:
 - 2026-12-26: Andy answered the four questions, agreeing with each suggestion. No change to the behaviour.
 - 2026-12-26: Approved by Andy.
 - 2026-12-26: Built. Small choices made while building are in decision 0006.
+- 2026-12-26: Verified. See the [test report](../test-reports/REQ-003.md). AC24 to AC26 are for Andy to check on the phone.
