@@ -37,11 +37,11 @@ test('ac2_savingWithSomethingMissingNamesItAndKeepsTheTyping', async t => {
   const { open } = await S.start(t), p = await open('#/add'), error = p.locator('#form-error');
   const values = () => p.locator('[data-form] input:not([type=checkbox])').evaluateAll(l => l.map(i => i.value)), save = async () => { await button(p, 'Save gig').click(); await error.waitFor(); const v = await values(); assert.equal((await dump(p)).raw.gigs.length, 0); return v; };
   await S.fillGig(p, { date: '', venue: 'Corner Arcade', city: 'Melbourne', bands: ['Glass Orchard'] });
-  assert.ok((await save()).join().includes('Corner Arcade,Melbourne,,Glass Orchard')); assert.match(await error.innerText(), /date/i); assert.doesNotMatch(await error.innerText(), /band|venue/i);
+  assert.ok((await save()).join().includes('Corner Arcade,Melbourne,,,Glass Orchard')); assert.match(await error.innerText(), /date/i); assert.doesNotMatch(await error.innerText(), /band|venue/i);
   await p.getByLabel('Date').fill('2026-12-05'); await p.getByLabel('Band name').fill('');
   assert.ok((await save()).join().startsWith('2026-12-05,Corner Arcade,Melbourne')); assert.match(await error.innerText(), /band/i); assert.doesNotMatch(await error.innerText(), /date|venue/i);
   await p.getByLabel('Band name').fill('Glass Orchard'); await p.getByLabel('Venue').fill('');
-  assert.ok((await save()).join().includes('Melbourne,,Glass Orchard')); assert.match(await error.innerText(), /venue or a festival/i); assert.doesNotMatch(await error.innerText(), /date|band/i);
+  assert.ok((await save()).join().includes('Melbourne,,,Glass Orchard')); assert.match(await error.innerText(), /venue or a festival/i); assert.doesNotMatch(await error.innerText(), /date|band/i);
   await button(p, 'At a festival').click(); await save(); assert.match(await error.innerText(), /festival or a venue/i);
   assert.deepEqual(await totals(p), { gigs: 0, headlineSets: 0, bands: 0, sets: 0, venues: 0, festivals: 0, places: 0 });
 });

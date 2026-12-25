@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://musicbrainz.org; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://musicbrainz.org; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#221a35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gigzilla">
@@ -29,6 +29,7 @@
 <symbol id="i-tshirts" viewBox="0 0 24 24"><path d="M8 3L2.5 6.5 5 11l2-1v11h10V10l2 1 2.5-4.5L16 3a4 4 0 0 1-8 0z"/></symbol>
 <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 21V12M10 21V4M16 21V9M21 21H3"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
 <symbol id="i-cog" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.6 1.7 1 2.5-.9 1.7 2.9-2 1.7v2l2 1.7-1.7 2.9-2.5-.9-1.7 1-.5 2.6h-3.4l-.5-2.6-1.7-1-2.5.9-1.7-2.9 2-1.7v-2l-2-1.7 1.7-2.9 2.5.9 1.7-1z" transform="translate(0 .4)"/><circle cx="12" cy="11.7" r="3"/></symbol>
@@ -61,5 +62,6 @@
 <a href="#/stats" data-page="stats"><svg aria-hidden="true"><use href="#i-stats"/></svg><span>Stats</span></a>
 </nav>
 <div id="toast" role="status" hidden></div>
+<div id="say" class="unseen" aria-live="polite"></div>
 </body>
 </html>

@@ -68,7 +68,7 @@ for (const [name, file] of [['SampleA', async () => SAMPLE], ['AnAwkwardHistory'
 
   // Every gig's own page.
   await visit('#/shows', '#/gigs'); const hrefs = x => x.locator('.list a').evaluateAll(l => l.map(a => a.getAttribute('href'))), a = await hrefs(g), b = await hrefs(p);
-  for (let i = 0; i < a.length; i++) { await visit(a[i], b[i]); assert.equal(await p.locator('h1').innerText(), await g.locator('h1').innerText()); const odd = a[i].includes('2015-05-05'); await same(odd ? '.list li b' : '.list li', a[i]); }
+  for (let i = 0; i < a.length; i++) { await visit(a[i], b[i]); assert.equal(await p.locator('h1').innerText(), await g.locator('h1').innerText()); const odd = a[i].includes('2015-05-05'); await same(odd ? '.list li > a b' : '.list li > a', a[i]); }      // the stars under each band are Gigzilla's own
 
   await visit('#/upcoming'); await same('main', 'upcoming', [loose, loose]);
   for (const m of ['', '/2020-01', '/2020-01-18', '/2016-01', '/2016-01-18', '/2018-03', '/2027-02', '/1999-01']) { await visit(`#/calendar${m}`); await same('main', `calendar ${m}`, [loose, loose]); assert.deepEqual(await p.locator('.cal a').evaluateAll(l => l.map(x => x.className + x.textContent)), await g.locator('.cal a').evaluateAll(l => l.map(x => x.className + x.textContent))); }

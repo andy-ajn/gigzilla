@@ -11,3 +11,4 @@ template in `.claude/factory/templates/decision.md`.
 | [0003](0003-records-and-saving.md) | How records are stored, saved and recognised | REQ-001 | 2026-12-23 |
 | [0004](0004-musicbrainz.md) | Genre suggestions from MusicBrainz, one request a band | REQ-002 | 2026-12-23 |
 | [0005](0005-data-version-2.md) | Data version 2, for friends and genres | REQ-002 | 2026-12-23 |
+| [0006](0006-photos-and-backup-file.md) | How photos are stored, and the new backup file | REQ-003 | 2026-12-26 |

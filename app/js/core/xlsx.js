@@ -41,14 +41,16 @@ const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const DAY0 = Date.UTC(1899, 11, 30);
 
 export const dateCell = iso => ({ date: iso });
+export const moneyCell = n => ({ money: n });       // shown with two decimal places
 
 // sheets: [{ name, rows: [[cell]], widths?: [], hiddenColumns?: [index], hidden?: true, header?: true }]
-// A cell is text, a number, dateCell("YYYY-MM-DD") or blank.
+// A cell is text, a number, dateCell("YYYY-MM-DD"), moneyCell(89.9) or blank.
 export function writeXlsx(sheets) {
   const strings = new Map(), shared = s => { if (!strings.has(s)) strings.set(s, strings.size); return strings.get(s); };
   const cell = (v, ref, bold) => {
     if (v == null || v === '') return '';
     if (typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
+    if (v.money != null) return `<c r="${ref}" s="4"><v>${v.money}</v></c>`;
     // Excel has no real dates before March 1900, so those stay as text.
     if (v.date) { if (v.date >= '1900-03-01') return `<c r="${ref}" s="1"><v>${Math.round((Date.parse(v.date) - DAY0) / 864e5)}</v></c>`; v = v.date.split('-').reverse().join('/'); }
     // Style 3 tells Excel the cell is text even though it starts like a formula.
@@ -72,7 +74,7 @@ export function writeXlsx(sheets) {
     sheets.map((_, i) => rel(`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`)).join('')}${rel('rIdStyles', 'styles', 'styles.xml')}${rel('rIdStrings', 'sharedStrings', 'sharedStrings.xml')}</Relationships>`;
   files['xl/workbook.xml'] = `${HEAD}<workbook ${NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${
     sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${names.length ? `<definedNames>${names.join('')}</definedNames>` : ''}</workbook>`;
-  files['xl/styles.xml'] = `${HEAD}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" quotePrefix="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  files['xl/styles.xml'] = `${HEAD}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" quotePrefix="1" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   files['xl/sharedStrings.xml'] = `${HEAD}<sst ${NS} uniqueCount="${strings.size}">${[...strings.keys()].map(s => `<si><t xml:space="preserve">${xml(s)}</t></si>`).join('')}</sst>`;
   return zip(files);
 }

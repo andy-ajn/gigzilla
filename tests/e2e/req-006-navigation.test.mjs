@@ -149,15 +149,15 @@ test('ac6_nothingIsCutOffOnNarrowScreensInEitherMode', async t => {
 });
 
 const flat = s => s.replace(/\s+/g, ' ').trim();
-// What More showed in the version before this one, apart from the Genres and T-shirts links. The storage note's first word became its fold's title.
-const NOTES = ['Things worth a second look', "You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.", 'Last backup: 23 Dec 2026. Nothing has changed since.', "A backup holds everything. Copy it off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.",
-  "he browser hasn't promised to keep your records if space runs low. Installing the app and using it often helps. Clearing this site's data in the browser deletes everything here either way, and also deletes Gig Log's data if you use it, so keep a backup.", 'Android: open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.', 'iPhone: open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.',
+// What More showed in the version before this one, apart from the Genres and T-shirts links, and with REQ-003's changes for photos. The storage note's first word became its fold's title.
+const NOTES = ['Things worth a second look', "You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.", 'Last backup: 23 Dec 2026. Nothing has changed since.', "Copy your backup off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.",
+  "he browser hasn't promised to keep your records if space runs low. Installing the app and using it often helps. Clearing this site's data in the browser deletes everything here either way, photos included, and also deletes Gig Log's data if you use it, so keep a backup.", 'Android: open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.', 'iPhone: open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.',
   'What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.', 'Genre suggestions use data from MusicBrainz, under the CC BY-NC-SA 3.0 licence.'];
 test('ac7_settingsHasEverythingMoreHadInOrder', async t => {
   const { p, errors } = await sample(t); await S.backup(p); await go(p, '#/home'); await go(p, '#/settings');
-  assert.deepEqual(await p.locator('#view h2').allInnerTexts(), ['Appearance', 'Backup', 'Spreadsheet', 'Your records', 'This phone', 'Erase']);
+  assert.deepEqual(await p.locator('#view h2').allInnerTexts(), ['Appearance', 'Backup', 'Spreadsheet', 'Your records', 'Photos', 'This phone', 'Erase']);
   const actions = p.locator('#view').locator('a, button, label.button'), seen = async () => (await actions.evaluateAll(l => l.filter(x => x.checkVisibility()).map(x => (x.querySelector('b') || x).textContent.trim())));
-  assert.deepEqual(await seen(), ['Dark mode', 'Light mode', 'Save a backup', 'Restore a backup', 'Import a spreadsheet', 'Export to a spreadsheet', 'Data check', 'Recently deleted', 'Past imports', 'Erase everything in Gigzilla']);
+  assert.deepEqual(await seen(), ['Dark mode', 'Light mode', 'Save a backup', 'Save without photos', 'Restore a backup', 'Import a spreadsheet', 'Export to a spreadsheet', 'Data check', 'Recently deleted', 'Past imports', 'Erase everything in Gigzilla']);
   // The three notes are folded away until tapped.
   const folds = p.locator('#view details'), titles = await folds.locator('summary').allInnerTexts(); assert.equal(titles.length, 3); assert.match(titles[0], /^Storage: not protected/); assert.match(titles[1], /^Install/); assert.match(titles[2], /^About Gigzilla/);
   assert.doesNotMatch(await viewText(p), /open in Chrome|musicbrainz|promised/i); for (const s of await folds.locator('summary').all()) await s.click();
@@ -187,7 +187,7 @@ test('ac7_everythingStillWorksFromSettings', async t => {
 test('ac7_sharingAndAskingForProtectedStorage', async t => {
   const { context, open: page, errors } = await S.start(t); await context.addInitScript(() => { window.shared = []; if (!navigator.storage) return; navigator.canShare = () => true; navigator.share = async d => { window.shared.push(d.files[0].name); }; navigator.storage.persist = async () => { window.askedToKeep = (window.askedToKeep || 0) + 1; return window.askedToKeep > 1; }; });
   const p = await page(); await S.importFile(p, S.SAMPLE); await go(p, '#/settings'); await p.waitForFunction(() => window.askedToKeep >= 1);
-  await button(p, 'Share the spreadsheet').click(); await p.waitForFunction(() => shared.length === 1); await button(p, 'Share a backup').click(); await p.waitForFunction(() => shared.length === 2); assert.match((await p.evaluate(() => shared)).join(' '), /\.xlsx .*\.(json|txt)/);
+  await button(p, 'Share the spreadsheet').click(); await p.waitForFunction(() => shared.length === 1); await button(p, 'Share a backup').click(); await p.waitForFunction(() => shared.length === 2); assert.match((await p.evaluate(() => shared)).join(' '), /\.xlsx .*\.backup/);
   await p.keyboard.press('Escape'); await go(p, '#/home'); await go(p, '#/settings'); await p.locator('summary', { hasText: 'Storage: not protected' }).click(); await button(p, 'Ask for protected storage').click(); await p.locator('summary', { hasText: 'Storage: protected' }).waitFor(); assert.deepEqual(errors, []);
 });
 

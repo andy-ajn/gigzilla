@@ -5,15 +5,17 @@
 import { keyOf, text, fmt, UNKNOWN_VENUE, hash, isSimilar } from './names.js';
 import {
   Tx, rowsOf, toRow, originKey, shirtKey, renameRecord, usedNames, setCityAndType, deleteSets, deleteShirt, nextShirtSeq, gigsUsing, canonicalType,
-  deletedFriend, friendFor, friendsOf, setGigFriends, setGenre
+  deletedFriend, friendFor, friendsOf, setGigFriends, setGenre, setValue
 } from './model.js';
-import { FIELDS, SHIRT_FIELDS, splitFriends } from './importfile.js';
+import { FIELDS, SHIRT_FIELDS, EXTRA_FIELDS, GIG_VALUES, SET_VALUES, FIELD_LABEL, splitFriends, shorten } from './importfile.js';
+import { priceText } from './values.js';
 
 const STORE = { band: 'bands', venue: 'venues', festival: 'festivals', city: 'cities', genre: 'genres', friends: 'friends' };
 const NAMES = ['band', 'venue', 'festival', 'city'];
 const YN = b => b ? 'Y' : '';
 // A set in the app, written the same way as a spreadsheet row, so the two can be compared.
-export const rowValues = r => ({ date: r.date, city: r.city, band: r.band, venue: r.venue, type: r.type, headliner: YN(r.headliner), intl: YN(r.intl), shirt: r.shirt, notes: r.notes, festival: r.festival, genre: r.genre, friends: r.friends.join(', ') });
+export const rowValues = r => ({ date: r.date, city: r.city, band: r.band, venue: r.venue, type: r.type, headliner: YN(r.headliner), intl: YN(r.intl), shirt: r.shirt, notes: r.notes, festival: r.festival, genre: r.genre, friends: r.friends.join(', '),
+  gigRating: r.gigRating ? String(r.gigRating) : '', rating: r.rating ? String(r.rating) : '', gigNotes: r.gigNotes, price: priceText(r.price), setlist: r.setlist, link: r.link });
 const shirtValues = (state, s) => ({ festival: state.festivals.get(s.festivalId)?.name || '', year: s.year, type: s.type, description: s.description });
 const placeOf = v => v.festival || v.venue;
 
@@ -24,7 +26,7 @@ export function planImport(state, file, { fresh = false } = {}) {
   const plan = {
     fresh, rev: state.meta.records, isExport: file.isExport, hasCopy: !!file.copy,
     news: [], here: [], different: [], deleted: [], skipped: [...file.skipped], merged: [], unread: file.unread,
-    duplicates: findDuplicates(file.rows), items: [], similar: [], newShirts: [], shirtsHere: 0, deletedShirts: [], warnings: [], fills: [], newNames: []
+    duplicates: findDuplicates(file.rows), items: [], similar: [], newShirts: [], shirtsHere: 0, deletedShirts: [], warnings: [], fills: [], newNames: [], earlyRows: new Set()
   };
   let nextItem = 0;
   const addItem = item => { const it = { id: `i${++nextItem}`, clash: false, ...item }; it.apply = it.removed ? false : !it.clash; plan.items.push(it); return it; };
@@ -93,6 +95,10 @@ export function planImport(state, file, { fresh = false } = {}) {
       if (diffs.length) plan.different.push({ row: r.n, where: whereOf(rowValues(x.row)), changes: diffs });
     }
   }
+
+  // Cells that can't be used, such as a rating of 6.
+  for (const r of [...matched.map(m => m.r), ...usable]) for (const [f, x] of Object.entries(r.unusable))
+    plan.skipped.push({ row: r.n, reason: `the ${wordFor(f)} can't be used (${x.why}), so ${they(f)} ${news.includes(r) ? 'left blank' : 'left as before'}`, contents: x.cell, kept: true });
 
   // 3. Three-way comparison for the app's own rows: when exported, in the file now, and in the app now.
   if (file.isExport) { compareExported(tx, plan, file, matched, news, addItem); compareExtras(tx, plan, file, matched, addItem); }
@@ -251,25 +257,35 @@ function compareExported(tx, plan, file, matched, news, addItem) {
   }
 }
 
-// ---------- genre and friends ----------
+// ---------- genre, friends, ratings, gig notes, prices and setlists ----------
+const VALUES = [...GIG_VALUES, ...SET_VALUES];
+const wordFor = f => FIELD_LABEL[f].toLowerCase(), many = f => f === 'friends' || f === 'gigNotes';
+const they = f => many(f) ? 'they are' : 'it is';
+// The value for the records: a number for a rating, cents for a price.
+const forRecord = (f, v) => !v ? null : f === 'gigRating' || f === 'rating' ? +v : f === 'price' ? Math.round(v * 100) : v;
+const FIELD = { gigRating: 'rating', gigNotes: 'notes' };        // what a gig's own record calls it
+const setGigValue = (tx, gigId, f, v) => setValue(tx, 'gigs', gigId, FIELD[f] || f, forRecord(f, v));
+const tooEarly = (tx, f, v, date) => (f === 'gigRating' || f === 'rating') && v && date > tx.today;
+const TOO_EARLY = 'a gig can only be rated from its date onwards';
 // Two cells are the same if they name the same records, whatever the spelling, the order, or a rename since.
 const friendKey = (tx, n) => tx.find('friends', n)?.rec.id || deletedFriend(tx.state, n)?.id || `new:${keyOf(n)}`;
-const cellKey = (tx, f, v) => f === 'friends' ? splitFriends(v).map(n => friendKey(tx, n)).sort().join('|') : v ? tx.find('genres', v)?.rec.id || `new:${keyOf(v)}` : '';
+const cellKey = (tx, f, v) => VALUES.includes(f) ? v || '' : f === 'friends' ? splitFriends(v).map(n => friendKey(tx, n)).sort().join('|') : v ? tx.find('genres', v)?.rec.id || `new:${keyOf(v)}` : '';
 // For a file the app didn't export: what it says that the app doesn't. A blank cell says nothing.
-const extraDifferences = (tx, v, row) => { const a = rowValues(row); return ['genre', 'friends'].filter(f => v[f] && cellKey(tx, f, v[f]) !== cellKey(tx, f, a[f])).map(f => ({ field: f, from: a[f], to: v[f] })); };
-const quoted = v => v ? `“${v}”` : 'blank';
+const extraDifferences = (tx, v, row) => { const a = rowValues(row); return EXTRA_FIELDS.filter(f => v[f] && cellKey(tx, f, v[f]) !== cellKey(tx, f, a[f])).map(f => ({ field: f, from: a[f], to: v[f] })); };
+const quoted = v => v ? `“${shorten(v)}”` : 'blank';
 
-// One changed Genre cell changes the band, and one changed Friends cell changes the gig.
+// One changed Genre cell changes the band, and one changed cell about the gig, such as Friends, changes the gig.
 function compareExtras(tx, plan, file, matched, addItem) {
   const settle = (f, rows, title, make) => {
-    const edits = rows.filter(m => cellKey(tx, f, m.r.v[f]) !== cellKey(tx, f, m.base ? m.base[f] : m.now[f]));
+    const edits = rows.filter(m => !m.r.unusable[f] && cellKey(tx, f, m.r.v[f]) !== cellKey(tx, f, m.base ? m.base[f] : m.now[f]));
     if (!edits.length) return;
     if (new Set(edits.map(m => cellKey(tx, f, m.r.v[f]))).size > 1) {
-      plan.skipped.push({ row: edits[0].r.n, reason: `the ${f} for ${title} ${f === 'friends' ? 'are' : 'is'} different from row to row, so ${f === 'friends' ? 'they stay' : 'it stays'} as before`, contents: edits.map(m => `Row ${m.r.n}: ${quoted(m.r.v[f])}`).join(' · '), kept: true });
+      plan.skipped.push({ row: edits[0].r.n, reason: `the ${wordFor(f)} for ${title} ${many(f) ? 'are' : 'is'} different from row to row, so ${many(f) ? 'they stay' : 'it stays'} as before`, contents: edits.map(m => `Row ${m.r.n}: ${quoted(m.r.v[f])}`).join(' · '), kept: true });
       return;
     }
     const m = edits[0], now = cellKey(tx, f, m.nowValue ?? m.now[f]);
     if (cellKey(tx, f, m.r.v[f]) === now) return;
+    if (tooEarly(tx, f, m.r.v[f], m.status.date ? m.r.v.date : m.now.date)) { plan.skipped.push({ row: m.r.n, reason: `${TOO_EARLY}, so the ${wordFor(f)} is left as before`, contents: m.r.v[f], kept: true }); return; }
     for (const e of edits) e.extra = true;
     addItem({ ...make(m), clash: !(m.base && cellKey(tx, f, m.base[f]) === now), changes: [{ field: f, from: m.nowValue ?? m.now[f], to: m.r.v[f] }] });
   };
@@ -302,29 +318,37 @@ function compareExtras(tx, plan, file, matched, addItem) {
     }
     for (const m of matched) delete m.nowValue;
   }
-  if (file.has.friends) {
+  if (file.has.friends || GIG_VALUES.some(f => file.has[f])) {
     // Bands that split off into a gig of their own answer for that gig.
     const gigs = new Map();
     for (const m of matched) { const k = `${m.gig.id}|${m.split || ''}`; gigs.set(k, [...(gigs.get(k) || []), m]); }
     for (const rows of gigs.values()) {
       const w = whereOf(rows[0].now);
-      settle('friends', rows, `${fmt(w.date)}, ${w.place}`, () => ({ kind: 'friends', gigId: rows[0].gig.id, setIds: rows.map(m => m.set.id), where: { ...w, band: rows[0].split ? rows.map(m => m.now.band).join(', ') : '' } }));
+      for (const f of ['friends', ...GIG_VALUES]) if (file.has[f]) settle(f, rows, `${fmt(w.date)}, ${w.place}`, () => ({ kind: f === 'friends' ? f : 'gigValue', field: f, gigId: rows[0].gig.id, setIds: rows.map(m => m.set.id), where: { ...w, band: rows[0].split ? rows.map(m => m.now.band).join(', ') : '' } }));
     }
   }
+  for (const f of SET_VALUES) if (file.has[f]) for (const m of matched) settle(f, [m], '', () => ({ kind: 'set', field: f, gigId: m.gig.id, setIds: [m.set.id], where: whereOf(m.now) }));
 }
 
-// New rows can fill in a genre for a band with none, or friends for a gig with none. They never change ones already there.
+// New rows can fill in a genre for a band with none, or friends for a gig with none. Ratings, gig notes, prices and setlists
+// go only on a new gig, or a new band at a gig. None of them ever changes what is already there.
 function planFills(tx, plan) {
-  const genres = new Map(), friends = new Map();
+  const genres = new Map(), friends = new Map(), values = GIG_VALUES.map(() => new Map());
+  const early = (r, f) => { const v = r.m || r.v; if (!tooEarly(tx, f, v[f], v.date)) return false; plan.skipped.push({ row: r.n, reason: `${TOO_EARLY}, so the ${wordFor(f)} is left blank`, contents: v[f], kept: true }); return true; };
   for (const r of plan.newRows) {
     const v = r.m || r.v, t = plan.newTargets.get(r), band = tx.find('bands', v.band)?.rec;
     if (v.genre && !band?.genreId) { const k = band?.id || keyOf(v.band); genres.set(k, [...(genres.get(k) || []), { r, v, name: band?.name || v.band, here: !!band }]); }
     if (v.friends && !(t.existing && rowsOf(tx.state).find(x => x.gigId === t.existing.gigId)?.friendIds.length)) { const k = t.existing?.gigId || t.group; friends.set(k, [...(friends.get(k) || []), { r, v, name: `${fmt(v.date)}, ${placeOf(v)}`, here: !!t.existing }]); }
+    for (const [i, f] of GIG_VALUES.entries()) if (v[f] && !early(r, f)) {
+      if (!t.existing) values[i].set(t.group, [...(values[i].get(t.group) || []), { r, v, name: `${fmt(v.date)}, ${placeOf(v)}` }]);
+      else if (rowValues(rowsOf(tx.state).find(x => x.gigId === t.existing.gigId))[f] !== v[f]) plan.skipped.push({ row: r.n, reason: `this gig is already here, so its ${wordFor(f)} ${many(f) ? 'stay' : 'stays'} as before`, contents: shorten(v[f]), kept: true });
+    }
+    if (early(r, 'rating')) plan.earlyRows.add(r);
   }
-  plan.fillRows = { genre: new Map(), friends: new Map() };        // row -> what it fills in
-  for (const [f, groups] of [['genre', genres], ['friends', friends]]) for (const list of groups.values()) {
+  plan.fillRows = Object.fromEntries(['genre', 'friends', ...GIG_VALUES].map(f => [f, new Map()]));        // row -> what it fills in
+  for (const [f, groups] of [['genre', genres], ['friends', friends], ...GIG_VALUES.map((f, i) => [f, values[i]])]) for (const list of groups.values()) {
     if (new Set(list.map(x => cellKey(tx, f, x.v[f]))).size > 1) {
-      plan.skipped.push({ row: list[0].r.n, reason: `the ${f} for ${list[0].name} ${f === 'friends' ? 'are' : 'is'} different from row to row, so ${f === 'friends' ? 'they are' : 'it is'} left blank`, contents: list.map(x => `Row ${x.r.n}: ${quoted(x.v[f])}`).join(' · '), kept: true });
+      plan.skipped.push({ row: list[0].r.n, reason: `the ${wordFor(f)} for ${list[0].name} ${many(f) ? 'are' : 'is'} different from row to row, so ${they(f)} left blank`, contents: list.map(x => `Row ${x.r.n}: ${quoted(x.v[f])}`).join(' · '), kept: true });
       continue;
     }
     for (const x of list) plan.fillRows[f].set(x.r, x.v[f]);
@@ -484,6 +508,7 @@ export function applyPlan(state, plan, opts = {}) {
     if (i.field === 'shirt') n.shirt = to;
     if (i.field === 'notes') n.notes = to;
     tx.put('sets', n);
+    if (SET_VALUES.includes(i.field)) setValue(tx, 'sets', s.id, i.field, forRecord(i.field, to));
   }
   for (const i of of('cityType')) {
     const to = i.changes[0].to, v = i.field === 'city' ? { cityId: id('city', to) } : { type: canonicalType(tx.base, to) };
@@ -491,6 +516,7 @@ export function applyPlan(state, plan, opts = {}) {
   }
   for (const i of of('move')) moveSets(tx, i, id);
   for (const i of of('friends')) setGigFriends(tx, tx.get('sets', i.setIds[0])?.gigId || i.gigId, friendIds(i.changes[0].to));
+  for (const i of of('gigValue')) setGigValue(tx, tx.get('sets', i.setIds[0])?.gigId || i.gigId, i.field, i.changes[0].to);
   deleteSets(tx, of('remove').flatMap(i => i.setIds));
   addRows(tx, plan, id, friendIds);
 
@@ -512,6 +538,7 @@ function moveSets(tx, item, id) {
   const venueId = festivalId ? null : id('venue', to.venue);
   const sets = item.setIds.map(s => tx.get('sets', s)).filter(s => s && !s.deletedAt);
   if (!sets.length) return;
+  // Bands that split off take the friends with them. The gig they leave keeps its rating, notes, photos and price, so no money is counted twice.
   // The gig itself moves if all of its bands are moving. Bands the file doesn't know about go with it when every row in the file moved.
   const staying = tx.liveSetsOf(gig.id).filter(s => !item.setIds.includes(s.id));
   const whole = item.whole || !staying.length;
@@ -549,6 +576,8 @@ function addRows(tx, plan, id, friendIds) {
     };
     if (gig.festivalId) set.venueId = venueId;
     tx.put('sets', set);
+    for (const f of SET_VALUES) if (v[f] && !(f === 'rating' && plan.earlyRows.has(r))) setValue(tx, 'sets', set.id, f, forRecord(f, v[f]));
+    for (const f of GIG_VALUES) if (plan.fillRows[f].has(r)) setGigValue(tx, gig.id, f, plan.fillRows[f].get(r));
     const genre = plan.fillRows.genre.get(r), who = plan.fillRows.friends.get(r), band = tx.get('bands', set.bandId);
     if (genre && !band.genreId) setGenre(tx, band.id, id('genre', genre));
     if (who && !friendsOf(tx.state, tx.get('gigs', gig.id)).length) setGigFriends(tx, gig.id, friendIds(who));

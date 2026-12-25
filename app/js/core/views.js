@@ -1,6 +1,8 @@
 // What the pages show: filters, lists, stats and search. No screen code, so it can be checked against Gig Log.
 import { keyOf, fmt, daysBetween, MONTHS, UNKNOWN_VENUE } from './names.js';
 import { rowsOf, shirtsOf, liveFriends, genreList } from './model.js';
+import { holds } from './values.js';
+import { onNow } from './photos.js';
 
 export function group(rows, fn) {
   const m = new Map();
@@ -58,6 +60,26 @@ export function genreStats(state, rows) {
   return [line('metal', 'Metal (all)'), ...genreList(state).map(g => line(g.id, g.name, g.metal)), line('none', 'No genre yet')].filter(x => x.sets);
 }
 
+// ---------- ratings and prices ----------
+// Average and count for one band's rows. Bands that weren't rated don't count as zero.
+export function averageRating(rows) {
+  const rated = rows.filter(r => r.rating);
+  return { n: rated.length, average: rated.length ? rated.reduce((sum, r) => sum + r.rating, 0) / rated.length : 0 };
+}
+// Best first. Equal averages go to the band rated more often, then A to Z.
+export const topRatedBands = rows => [...group(rows, r => r.bandId)].map(([id, rs]) => ({ id, name: rs[0].band, ...averageRating(rs) })).filter(b => b.n)
+  .sort((a, b) => b.average - a.average || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 10);
+// Best first, then the latest.
+export const topRatedGigs = rows => [...group(rows.filter(r => r.gigRating), r => r.gigId)].map(([id, rs]) => ({ id, name: placeOf(rs[0]), date: rs[0].date, rating: rs[0].gigRating }))
+  .sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date)).slice(0, 10);
+// What tickets cost, in cents: the total, and each year newest first. Free gigs have a price; blank ones don't.
+export function spending(rows) {
+  const priced = [...group(rows, r => r.gigId).values()].map(rs => rs[0]).filter(r => r.price != null), sum = l => l.reduce((n, r) => n + r.price, 0);
+  return { total: sum(priced), gigs: priced.length, years: [...group(priced, r => r.date.slice(0, 4))].map(([year, l]) => ({ year, total: sum(l), gigs: l.length })).sort((a, b) => b.year - a.year) };
+}
+// The gigs that get buttons at the top of Home. now is the phone's date and time.
+export const gigsNow = (state, now) => [...group(rowsOf(state).filter(r => onNow(r.date, now)), r => r.gigId)].map(([id, rs]) => ({ id, rows: rs })).reverse();
+
 // Newest first, with quiet years in between shown as 0.
 export function perYear(rows, counter) {
   const years = group(rows, r => r.date.slice(0, 4)), out = [];
@@ -66,7 +88,7 @@ export function perYear(rows, counter) {
 }
 
 export function search(rows, future, typed, state) {
-  const q = typed.toLowerCase().trim();
+  const q = typed.replace(/\s+/g, ' ').toLowerCase().trim();
   if (!q) return null;
   const names = f => top(rows, f).filter(i => i.name.toLowerCase().includes(q));
   const inUse = new Set([...rows, ...future].map(r => r.genreId)), has = i => i.name.toLowerCase().includes(q);
@@ -74,8 +96,8 @@ export function search(rows, future, typed, state) {
     friends: friendCounts(state, rows).filter(has),
     genres: genreList(state).filter(g => inUse.has(g.id)).filter(has).map(g => ({ id: g.id, name: g.name, n: gigCount(rows.filter(r => r.genreId === g.id)) })),
     bands: names('bandId'), venues: names('venueId'), festivals: names('festivalId'), cities: names('cityId'),
-    other: rows.filter(r => r.notes.toLowerCase().includes(q) || fmt(r.date).toLowerCase().includes(q)),
-    upcoming: future.filter(r => [r.band, r.venue, r.city, r.festival, r.notes, fmt(r.date)].some(v => v.toLowerCase().includes(q)))
+    other: rows.filter(r => holds(r.notes, q) || holds(r.gigNotes, q) || holds(r.setlist, q) || holds(fmt(r.date), q)),
+    upcoming: future.filter(r => [r.band, r.venue, r.city, r.festival, r.notes, r.gigNotes, r.setlist, fmt(r.date)].some(v => holds(v, q)))
   };
 }
 

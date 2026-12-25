@@ -73,7 +73,7 @@ test('ac12_badFilesAreExplainedAndChangeNothing', async t => {
   await refuse('[data-import]', await S.edited(SAMPLE, s => { data(s)[0][2] = 'Who'; }), /no "Band" heading/);
   await refuse('[data-restore]', S.temp('cut.json', good.slice(0, good.length / 2)), /damaged/);
   await refuse('[data-restore]', S.temp('altered.json', good.replace('Great opener', 'Grim opener')), /damaged/);
-  const b = JSON.parse(good); await refuse('[data-restore]', S.temp('newer.json', JSON.stringify({ ...b, version: b.version + 1 })), /newer version of the app/);
+  const [head, ...rest] = good.split('\n'), b = JSON.parse(head); await refuse('[data-restore]', S.temp('newer.backup', [JSON.stringify({ ...b, version: b.version + 1 }), ...rest].join('\n')), /newer version of the app/);
 });
 
 // Each of these starts with Sample A imported into an empty app, then exported.

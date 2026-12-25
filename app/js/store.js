@@ -3,10 +3,11 @@ import { RECORDS, emptyState, newMeta } from './core/model.js';
 import { startingGenres } from './core/genres.js';
 import { PREFIX } from './config.js';
 
-export const DB_NAME = PREFIX, DB_VERSION = 2;
+export const DB_NAME = PREFIX, DB_VERSION = 3;
 const V1 = ['gigs', 'sets', 'bands', 'venues', 'festivals', 'cities', 'shirts', 'meta', 'drafts'];
+// "pictures" holds the photos themselves, by the id of the photo's record. They are only read when shown, checked or backed up.
 // "lookup" holds genre suggestions that haven't been accepted. Like drafts, saving one doesn't count as a change to the records.
-const ALL = [...RECORDS, 'meta', 'drafts', 'lookup'];
+const ALL = [...RECORDS, 'meta', 'drafts', 'lookup', 'pictures'];
 const addStartingGenres = tx => { for (const g of startingGenres(new Date().toISOString())) tx.objectStore('genres').put(g); };
 
 export class StorageFull extends Error { constructor() { super('Not saved: this phone\'s storage is full.'); } }
@@ -28,6 +29,7 @@ function open() {
       try {
         if (e.oldVersion < 1) for (const s of V1) req.result.createObjectStore(s, s === 'meta' ? undefined : { keyPath: s === 'drafts' ? 'key' : 'id' });
         if (e.oldVersion < 2) { for (const s of ['friends', 'genres', 'lookup']) req.result.createObjectStore(s, { keyPath: 'id' }); addStartingGenres(req.transaction); }
+        if (e.oldVersion < 3) { req.result.createObjectStore('photos', { keyPath: 'id' }); req.result.createObjectStore('pictures'); }
       } catch (x) { failed = x; req.transaction.abort(); }
     };
     req.onerror = () => { dbPromise = null; const e = failed || req.error; if (updating) console.error(e); reject(updating ? new UpdateFailed(e) : friendly(e)); };
@@ -83,6 +85,11 @@ export function commit(t, { dropDrafts = [] } = {}) {
           if (t.fresh) s.clear();
           for (const id of t.dirty[r]) { const rec = t.state[r].get(id); if (rec) s.put(rec); else if (!t.fresh) s.delete(id); }
         }
+        // A photo's details and its picture are saved, or removed, together.
+        const pictures = tx.objectStore('pictures');
+        if (t.fresh) { const keys = pictures.getAllKeys(); keys.onsuccess = () => { for (const id of keys.result) if (!t.state.photos.has(id)) pictures.delete(id); }; }
+        else for (const id of t.dirty.photos) if (!t.state.photos.has(id)) pictures.delete(id);
+        for (const [id, blob] of t.pictures) pictures.put(blob, id);
         // rev counts every save. records is the rev at which a record last changed.
         const rev = t.base.meta.rev + 1, records = t.fresh || RECORDS.some(r => t.dirty[r].size) ? rev : t.base.meta.records;
         t.state.meta = { ...t.state.meta, rev, records };
@@ -98,6 +105,8 @@ export const currentRev = () => run(['meta'], 'readonly', tx => { const r = tx.o
 export const saveDraft = d => run(['drafts'], 'readwrite', tx => { tx.objectStore('drafts').put(d); });
 export const dropDraft = key => run(['drafts'], 'readwrite', tx => { tx.objectStore('drafts').delete(key); });
 export const loadDrafts = () => run(['drafts'], 'readonly', tx => { const r = tx.objectStore('drafts').getAll(); return () => r.result; });
+// The pictures for these photos, as a Map. One that can't be found is left out.
+export const loadPictures = ids => run(['pictures'], 'readonly', tx => { const s = tx.objectStore('pictures'), reqs = ids.map(id => s.get(id)); return () => new Map(ids.map((id, i) => [id, reqs[i].result]).filter(([, b]) => b instanceof Blob)); });
 // Genre suggestions waiting to be reviewed, one record for each band.
 export const loadLookup = () => run(['lookup'], 'readonly', tx => { const r = tx.objectStore('lookup').getAll(); return () => r.result; });
 export const saveLookup = (put, remove = []) => run(['lookup'], 'readwrite', tx => { const s = tx.objectStore('lookup'); for (const x of put) s.put(x); for (const id of remove) s.delete(id); });
