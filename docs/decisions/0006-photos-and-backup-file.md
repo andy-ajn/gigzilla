@@ -35,6 +35,14 @@ On 26 December 2026, with 500 made-up photos in desktop Chromium, slowed to a qu
 
 Cancelling a restore part way left all 500 photos in place.
 
+## Details settled while building
+
+- The file starts with one line of text that says what it is, its version, and how long the records are. Its check code covers that line and the records. Each picture has its own check code, so one damaged photo doesn't spoil the rest. Its name ends in `.backup`.
+- The database, the backup and the hidden copy in an export move from version 2 to version 3. As in [0005](0005-data-version-2.md), the update only adds: two empty lists. No existing record is rewritten.
+- A backup without photos, and any backup from before photos existed, keeps the photos on the phone for gigs that are in the backup.
+- Prices are stored in whole cents, so totals are exact.
+- If an edited spreadsheet splits one band off to a day of its own, the price, gig rating, gig notes and photos stay with the original gig. Copying the price would count it twice.
+
 ## Consequences
 
 - The test was not on a phone. AC25 checks a real backup on the Galaxy S24+.

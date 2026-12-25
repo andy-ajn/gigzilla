@@ -209,7 +209,7 @@ export async function openRestore(file) {
     if (!(e instanceof BackupProblem)) console.error(e);
     return tell('That backup can\'t be restored', `<p>${esc(e instanceof BackupProblem ? e.message : 'The file couldn\'t be read.')}</p><p>Your records are unchanged.</p>`);
   }
-  if (b.damaged && !await ask(`${plural(b.damaged, 'photo')} can't be read`, `<p>${b.damaged === 1 ? 'One photo in this backup is' : `${num(b.damaged)} photos in this backup are`} damaged. All the records are fine, and so ${b.state.photos.size === 1 ? 'is the 1 other photo' : `are the ${num(b.state.photos.size)} other photos`}.</p><p>You can restore everything else, or try another copy of the backup.</p>`,
+  if (b.damaged && !await ask(`${plural(b.damaged, 'photo')} can't be read`, `<p>${b.damaged === 1 ? 'One photo in this backup is' : `${num(b.damaged)} photos in this backup are`} damaged. All the records are fine${b.state.photos.size ? `, and so ${b.state.photos.size === 1 ? 'is the other photo' : `are the other ${num(b.state.photos.size)} photos`}` : ''}.</p><p>You can restore everything else, or try another copy of the backup.</p>`,
     [{ label: 'Restore everything else', value: true, primary: true }, { label: 'Cancel', value: null }])) return;
   const when = fmt(isoDay(new Date(b.created))), has = holdsAnything(app.state);
   const changed = ['gigs', 'sets', 'bands', 'friends', 'genres'].flatMap(s => [...app.state[s].values()]).map(r => r.updatedAt || r.deletedAt || '').reduce((a, b) => a > b ? a : b, '');

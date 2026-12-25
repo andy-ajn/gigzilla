@@ -2,11 +2,12 @@
 
 A concert diary for your phone. Add and edit the gigs you've been to, with or without a signal, then look them up and see your stats.
 
-**Status:** the first release (REQ-001) is built and ready to try on a phone. Friends and genres (REQ-002) are built and being tested. Its address is <https://andy-ajn.github.io/gigzilla/>, which works once GitHub Pages is switched on and the app has been merged to `main`.
+**Status:** the first release (REQ-001) is built and ready to try on a phone. Friends and genres (REQ-002) are built. Notes, ratings and photos (REQ-003) are built and being tested. Its address is <https://andy-ajn.github.io/gigzilla/>, which works once GitHub Pages is switched on and the app has been merged to `main`.
 
 - [Product brief](docs/product-brief.md): what the app is for, and its four planned releases
 - [REQ-001](docs/specs/REQ-001-add-edit-gigs.md): the spec for the first release
 - [REQ-002](docs/specs/REQ-002-friends-and-genres.md): the spec for friends and genres
+- [REQ-003](docs/specs/REQ-003-notes-ratings-photos.md): the spec for notes, ratings and photos
 - [REQ-005](docs/specs/REQ-005-friends-area.md): the spec for the Friends area
 - [REQ-006](docs/specs/REQ-006-navigation.md): the spec for the menu, tabs and Settings
 - [Decisions](docs/decisions/): why it is built the way it is
@@ -18,7 +19,11 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Add, edit and delete gigs.** Unfinished typing is kept if you close the app. Deleted items can be restored for 30 days.
 - **Import a Gig Log spreadsheet.** You see a preview first, and importing again never undoes your edits.
 - **Export to a spreadsheet**, change it in Excel, and import it again. You approve each change.
-- **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. Clearing the site's data in your browser deletes everything in the app.
+- **Jot a note at the gig** in two taps from Home, on the day and until noon the next day.
+- **Rate** the gig and each band, up to five stars with halves.
+- **Keep photos, posters and ticket stubs** with a gig. The app keeps its own copy, at most 2,048 pixels on the longest side. The original in your gallery isn't touched. A photo taken from inside the app may not be saved in the gallery, so use the camera app for shots that matter.
+- **Record ticket prices and setlists.** Stats adds up what you spent each year. A setlist link opens in the browser and needs a signal.
+- **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. It includes your photos, unless you choose Save without photos. Clearing the site's data in your browser deletes everything in the app, photos too.
 - **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
 - **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. The menu at the top lists every page, and five of them are also tabs at the bottom.
@@ -26,7 +31,7 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".
 
-**Friends' names are in the files.** The exported spreadsheet and the backup both include them, so anyone you send one to can see them.
+**Friends' names are in the files.** The exported spreadsheet and the backup both include them, along with your notes, ratings and ticket prices, so anyone you send one to can see them. Photos are only in the backup.
 
 Genre suggestions use data from MusicBrainz, under the [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) licence.
 

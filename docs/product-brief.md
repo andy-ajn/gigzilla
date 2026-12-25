@@ -29,8 +29,8 @@ These records are designed in from the first release, even where the screens com
 
 | Record | In plain words |
 | --- | --- |
-| **Gig** | One outing: one day at one venue, or one day at one festival. Holds date, venue or festival, city and type. Later: notes, rating, ticket price, setlist or link. |
-| **Set** | One band playing at one gig. Holds headliner, international, T-shirt, notes, and the stage at a festival. Later: an optional rating. |
+| **Gig** | One outing: one day at one venue, or one day at one festival. Holds date, venue or festival, city and type, notes, rating and ticket price. |
+| **Set** | One band playing at one gig. Holds headliner, international, T-shirt, notes, the stage at a festival, an optional rating, and a setlist or a link to one. |
 | **Band** | One record per band, however often you've seen it. Holds the name and past spellings. Later: genre, which belongs to the band, not the gig. |
 | **Venue** | A room or a festival stage, with past spellings. |
 | **Festival** | The name across all years, plus the festival T-shirts you own by year. |
