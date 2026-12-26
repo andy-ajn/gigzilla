@@ -23,15 +23,16 @@ async function bigFile() {
 }
 // Gig Log says "shows" where this app says "gigs", and "gigs" where this app says "headline sets".
 const same = s => s.replace(/\bheadline sets?\b/gi, '#').replace(/\bshows?\b/gi, 'gig').replace(/\bgigs?\b/gi, 'gig').replace(/live music/g, 'live gig').replace(/\b1 days\b/g, '1 day').replace(/\s+/g, ' ').trim();
+// Stats has its own order here (see req-003.test.mjs), so its sections are compared in any order.
 const lines = async (p, sel) => (await p.locator(sel).allInnerTexts()).map(same).filter(Boolean);
 
 for (const [name, file] of [['Sample A', async () => SAMPLE], ['a longer history', bigFile]]) test(`the same lists and stats as Gig Log: ${name}`, async t => {
   const { site, context, open } = await start(t, { now: '2026-12-23T12:00:00' }), f = await file();
   const g = await context.newPage(); await g.goto(`${site.origin}/gig-log/`); await g.locator('#file').setInputFiles(f); await g.getByText('sets seen').waitFor(); const p = await open(); await importFile(p, f);
-  const compare = async (theirs, ours, sel) => { await go(g, theirs); await go(p, ours); await p.waitForTimeout(60); const a = await lines(g, sel), b = await lines(p, sel); assert.ok(a.length, theirs); assert.deepEqual(b, a, `${ours} ${sel}`); };
+  const compare = async (theirs, ours, sel, anyOrder = false) => { await go(g, theirs); await go(p, ours); await p.waitForTimeout(60); const a = await lines(g, sel), b = await lines(p, sel); if (anyOrder) { a.sort(); b.sort(); } assert.ok(a.length, theirs); assert.deepEqual(b, a, `${ours} ${sel}`); };
   const filter = async (key, pickLabel) => { for (const x of [g, p]) await x.locator(`[data-filter=${key}]`).selectOption(pickLabel); };
   const everything = async () => {
-    await compare('#/stats', '#/stats', 'main .tile'); await compare('#/stats', '#/stats', 'main section'); await compare('#/bands', '#/bands', '.list li'); await compare('#/venues', '#/venues', '.list li');
+    await compare('#/stats', '#/stats', 'main .tile'); await compare('#/stats', '#/stats', 'main section', true); await compare('#/bands', '#/bands', '.list li'); await compare('#/venues', '#/venues', '.list li');
     await compare('#/festivals', '#/festivals', 'main .list, main .empty'); await compare('#/cities', '#/cities', '.list li'); await compare('#/shows', '#/gigs', '.list li');
   };
   await everything(); await compare('#/upcoming', '#/upcoming', 'main'); await compare('#/calendar/2020-01', '#/calendar/2020-01', 'main');

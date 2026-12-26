@@ -38,14 +38,14 @@ for (const [name, file] of [['SampleA', async () => SAMPLE], ['AnAwkwardHistory'
   const { site, context, open, errors } = await S.start(t, { now: '2026-01-18T12:00:00+11:00' }), f = await file();
   const g = await context.newPage(); await g.goto(`${site.origin}/gig-log/`); await g.locator('#file').setInputFiles(f); await g.getByText('sets seen').waitFor(); const p = await open(); await S.importFile(p, f);
   const visit = async (a, b = a) => { await go(g, a); await go(p, b); };
-  const same = async (sel, what, fns = [theirs, ours]) => { const a = await texts(g, sel, fns[0]), b = await texts(p, sel, fns[1]); assert.ok(a.length, `${what}: nothing to compare`); assert.deepEqual(b, a, what); };
+  const same = async (sel, what, fns = [theirs, ours], anyOrder = false) => { const a = await texts(g, sel, fns[0]), b = await texts(p, sel, fns[1]); if (anyOrder) { a.sort(); b.sort(); } assert.ok(a.length, `${what}: nothing to compare`); assert.deepEqual(b, a, what); };
   const bars = (x, title) => S.section(x, title).locator('li').allInnerTexts().then(l => l.map(tidy));
 
   const everyPage = async what => {
     await visit('#/home'); const a = await S.tiles(g), b = await totals(p), shows = 'shows' in a; assert.deepEqual([shows ? b.gigs : b.headlineSets, b.bands, b.sets, b.venues, b.festivals, b.places].map(String), Object.values(a), `${what} totals`);
     assert.deepEqual(await bars(p, shows ? /^Gigs per year/ : /^Headline sets per year/), await bars(g, shows ? /^Shows per year/ : /^Gigs per year/), `${what} per year`);
     assert.deepEqual(await bars(p, 'Most seen bands'), await bars(g, 'Most seen bands'), what); assert.deepEqual((await bars(p, 'On this day')), (await bars(g, 'On this day')), `${what} on this day`); assert.deepEqual(await bars(p, 'Next up'), await bars(g, 'Next up'), what);
-    await visit('#/stats'); await same('main .tile', `${what} stats tiles`, [loose, loose]); await same('main section', `${what} stats`, [loose, loose]);
+    await visit('#/stats'); await same('main .tile', `${what} stats tiles`, [loose, loose]); await same('main section', `${what} stats`, [loose, loose], true); // Stats has its own section order here
     for (const d of ['bands', 'venues', 'cities']) { await visit(`#/${d}`); await same('.list li', `${what} ${d}`); } await visit('#/festivals'); await same('main .list, main .empty', `${what} festivals`); await visit('#/shows', '#/gigs'); await same('.list li', `${what} gigs`);
   };
   const pick = async (key, value) => { await visit('#/stats'); for (const x of [g, p]) await x.locator(`[data-filter=${key}]`).selectOption(value); };

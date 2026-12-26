@@ -34,6 +34,7 @@ All notable changes to this app are listed here, newest first. The format follow
 ### Changed
 
 - The top bar shows the app's icon and name, with buttons for Search, Settings and the menu.
+- Stats starts with genres, gig types, top venues, top rated bands, friends, festivals, top rated gigs and biggest days, then everything else.
 - The bottom bar is one row of five, with icons: Home, Gigs, Bands, Friends and Stats. Venues, Upcoming, Calendar, Genres and T-shirts are in the menu.
 - Settings, behind the cog, replaces More.
 - The stored data and backups move to a new version. Records and backups from earlier versions still open. Save a backup before updating: an updated phone can't go back.

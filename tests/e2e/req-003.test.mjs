@@ -136,3 +136,9 @@ test('500 photos: Home reads none, a gig reads its own, and a backup saves and r
   const file = await C.saveBackup(p); assert.ok(fs.statSync(file).size > 250e6); const q = await (await phone({ at: null })).open(); await go(q, '#/settings'); await q.locator('main [data-restore]').setInputFiles(file); await dialog(q).waitFor({ timeout: 90000 }); assert.match(await dialog(q).innerText(), /500 photos/); await button(dialog(q), 'Restore').click(); await q.locator('.tiles').waitFor({ timeout: 90000 });
   const a = await C.photos(p), b = await C.photos(q); assert.equal(b.keys.length, 500); assert.deepEqual(b, a); assert.deepEqual(errors, []); fs.rmSync(file);
 });
+
+test("Stats shows its sections in Andy's order, then the rest", async t => {
+  const { p } = await sampleC(t, { withPhotos: false }); await go(p, '#/stats');
+  assert.deepEqual(await p.locator('#view section h2').allTextContents(), ['Genres', 'Gig types', 'Top venues', 'Top rated bands', 'Friends', 'Festivals', 'Top rated gigs', 'Biggest days', 'Ticket prices',
+    'Longest spans', 'New bands per year', 'Band milestones', 'Busiest months', 'Days of the week', 'Streaks and gaps']);
+});
