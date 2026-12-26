@@ -48,7 +48,7 @@ test('photo rules: size, refusals, names, and when Home shows a gig', () => {
 test('ratings: tapping, clearing, not before the day, and the averages', async () => {
   const { s, h } = await sampleC(), feb = gig(s, '2027-02-20', 'Velvet Harbour'); let t = edit(s, x => { M.tapRating(x, 'gigs', h, 4); M.tapRating(x, 'gigs', h, 4); }); assert.equal(t.gigs.get(h).rating, 3.5); t = edit(t, x => M.clearRating(x, 'gigs', h)); assert.equal('rating' in t.gigs.get(h), false);
   assert.throws(() => edit(s, x => M.tapRating(x, 'gigs', feb, 4)), M.Refused); assert.throws(() => edit(s, x => M.tapRating(x, 'sets', set(s, '2027-02-20', 'Velvet Harbour'), 4)), M.Refused); assert.equal(edit(s, x => M.tapRating(x, 'gigs', feb, 4), { today: '2027-02-20' }).gigs.get(feb).rating, 4);
-  assert.deepEqual(V.topRatedBands(past(s)).map(b => [b.name, b.average, b.n]), [['Night Ferry', 4.5, 2], ['Velvet Harbour', 4.5, 2], ['Tin Comets', 3, 1]]); assert.deepEqual(V.topRatedGigs(past(s)).map(g => g.date), ['2019-03-14', '2020-01-18', '2022-07-02']);
+  assert.deepEqual(V.topRatedBands(past(s)).map(b => [b.name, b.average, b.n]), [['Night Ferry', 4.5, 2], ['Velvet Harbour', 4.5, 2], ['Tin Comets', 3, 1]]);
   assert.deepEqual(V.spending(past(s)), { total: 23990, gigs: 3, years: [{ year: '2020', total: 15000, gigs: 2 }, { year: '2019', total: 8990, gigs: 1 }] });
 });
 test('notes: a quick note goes on the end, and survives an edit of the whole text', async () => {

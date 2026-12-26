@@ -69,9 +69,6 @@ export function averageRating(rows) {
 // Best first. Equal averages go to the band rated more often, then A to Z.
 export const topRatedBands = rows => [...group(rows, r => r.bandId)].map(([id, rs]) => ({ id, name: rs[0].band, ...averageRating(rs) })).filter(b => b.n)
   .sort((a, b) => b.average - a.average || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 10);
-// Best first, then the latest.
-export const topRatedGigs = rows => [...group(rows.filter(r => r.gigRating), r => r.gigId)].map(([id, rs]) => ({ id, name: placeOf(rs[0]), date: rs[0].date, rating: rs[0].gigRating }))
-  .sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date)).slice(0, 10);
 // What tickets cost, in cents: the total, and each year newest first. Free gigs have a price; blank ones don't.
 export function spending(rows) {
   const priced = [...group(rows, r => r.gigId).values()].map(rs => rs[0]).filter(r => r.price != null), sum = l => l.reduce((n, r) => n + r.price, 0);

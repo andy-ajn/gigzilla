@@ -41,7 +41,7 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
 - A band or gig you haven't rated shows as "Not rated". It never counts as zero. **[Andy]**
 - The gig's rating is your own overall score. It isn't worked out from the bands.
 - A gig can be rated from its date onwards, not before.
-- A band's page shows its average and how many times you've rated it. Stats gains **Top rated gigs** and **Top rated bands**, ten of each. Equal averages go to the band rated more often, then A to Z.
+- A band's page shows its average and how many times you've rated it. Stats gains **Top rated bands**, ten of them. (It also had Top rated gigs until Andy asked for that to go on 26 December 2026.) Equal averages go to the band rated more often, then A to Z.
 
 ### Photos
 
@@ -115,7 +115,7 @@ It also has the gig note "Rained all day" and 3 photos on 18 January 2020, one o
 **Ratings**
 
 - **AC5** (auto): Given a past gig with three bands, when I tap the fourth star for the gig and tap the fourth star twice for one band, then the gig shows 4 and that band 3½ after a restart. The other two bands say "Not rated". Clear returns a rating to "Not rated". A gig dated tomorrow can't be rated, and one dated today can.
-- **AC6** (auto): Given Sample C, then Top rated bands is Night Ferry 4½ (2 ratings), Velvet Harbour 4½ (2), Tin Comets 3 (1), and Paper Lanterns isn't listed. Top rated gigs is 14 March 2019, 18 January 2020, then 2 July 2022. Velvet Harbour's page shows an average of 4½ from 2 ratings.
+- **AC6** (auto): Given Sample C, then Top rated bands is Night Ferry 4½ (2 ratings), Velvet Harbour 4½ (2), Tin Comets 3 (1), and Paper Lanterns isn't listed. Stats has no Top rated gigs section. Velvet Harbour's page shows an average of 4½ from 2 ratings.
 - **AC7** (auto): Given a screen reader or keyboard, then each rating can be read and set, including halves, and every star is at least 44 by 44 pixels on a screen 320 pixels wide.
 
 **Photos**
