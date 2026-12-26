@@ -1,7 +1,7 @@
 // Files in and out: import with its preview, export, backup and restore.
 import { app, change, saveTx, notSaved, protectStorage } from './app.js';
 import * as store from './store.js';
-import { APP_NAME, FILE_NAME } from './config.js';
+import { APP_NAME, FILE_NAME, PREFIX } from './config.js';
 import { Tx, RECORDS, rowsOf, liveGigCount, liveFriends } from './core/model.js';
 import { startingGenres } from './core/genres.js';
 import { newId, isoDay, todayIso, fmt } from './core/names.js';
@@ -32,7 +32,7 @@ const BACKUP_TYPE = 'application/octet-stream', XLSX_TYPE = 'application/vnd.ope
 export const canShareBackup = () => canShare('a.backup', BACKUP_TYPE), canShareExport = () => canShare('a.xlsx', XLSX_TYPE);
 
 // Returns true once the file has been handed over, or false if sharing was cancelled.
-async function handOver(file, share) {
+export async function handOver(file, share) {
   if (!share) { download(file); return true; }
   try { await navigator.share({ files: [file] }); return true; } catch (e) {
     if (e.name === 'AbortError') return false;
@@ -239,6 +239,6 @@ export async function openRestore(file) {
 
 export async function eraseEverything() {
   if (!await offerBackup('Erase everything?', `<p><b>${losing(app.state)}</b> and everything else in ${APP_NAME} will be removed from this device. Files you have saved are not affected.</p>${photosLost(app.state)}`, 'Erase everything', 'Erase without a backup', true)) return;
-  try { await store.eraseAll(app.state.meta.rev); app.state = await store.load(); app.drafts = []; resetLookup(); } catch (e) { return notSaved(e, 'The change'); }
+  try { await store.eraseAll(app.state.meta.rev); app.state = await store.load(); app.drafts = []; resetLookup(); try { localStorage.removeItem(`${PREFIX}-my-name`); } catch { /* nothing was kept */ } } catch (e) { return notSaved(e, 'The change'); }
   toast('Everything was erased'); location.hash = '#/home';
 }

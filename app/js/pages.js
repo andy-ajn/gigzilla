@@ -5,6 +5,8 @@ import { fmt, todayIso, until, isoDay, daysBetween, LONG_MONTHS, UNKNOWN_VENUE, 
 import { rowsOf, recentlyDeleted, genreList } from './core/model.js';
 import * as V from './core/views.js';
 import { canRate } from './core/model.js';
+import { setlistTools } from './sharing.js';
+import { pictureLink } from './picture.js';
 import { fmtPrice, fmtRating, stars, parseLink, fileSize } from './core/values.js';
 import { kindName } from './core/photos.js';
 import { rater } from './rating.js';
@@ -129,7 +131,7 @@ function detail(kind, id) {
     html += tiles([[gigs, gigs === 1 ? 'gig' : 'gigs'], [heads, heads === 1 ? 'headline set' : 'headline sets'], [V.uniq(rows, 'bandId'), 'bands'], [V.uniq(rows, 'date'), 'days']], 'four') +
       `<p class="note">First ${fmt(first.date)} · Last ${fmt(last.date)}</p>` +
       section(kind === 'year' ? 'Most seen that year' : 'Most seen here', bars(V.top(rows, 'bandId').slice(0, 5).map(b => ({ ...b, href: link('band', b.id) })))) +
-      (kind === 'festival' ? section('Festival T-shirts', festivalShirtList(name)) : '') + coming + section('Gigs', gigList(rows, kind === 'year' ? 1 : -1));
+      (kind === 'festival' ? section('Festival T-shirts', festivalShirtList(name)) : '') + coming + section('Gigs', gigList(rows, kind === 'year' ? 1 : -1)) + (kind === 'year' ? pictureLink('year', id) : '');
   }
   return html + rename;
 }
@@ -152,7 +154,7 @@ function tshirts() {
 const bandList = items => `<ul class="list bands">${items.map(({ x, sub, rate }) => {
   const url = parseLink(x.link), songs = x.setlist.split('\n').filter(s => s.trim()).length;
   return `<li><a href="${link('band', x.bandId)}"><span><b>${esc(x.band)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></a>${rate ? rater('sets', x.setId, x.rating, x.band) : ''}
-    ${x.setlist || url ? `<details><summary>Setlist${songs ? ` (${plural(songs, 'line')})` : ''}</summary>${x.setlist ? `<p class="prose">${esc(x.setlist)}</p>` : ''}${url ? `<p><a class="out" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open the setlist on ${esc(new URL(url).hostname.replace(/^www\./, ''))}</a></p>` : ''}</details>` : ''}</li>`;
+    ${x.setlist || url ? `<details><summary>Setlist${songs ? ` (${plural(songs, 'line')})` : ''}</summary>${x.setlist ? `<p class="prose">${esc(x.setlist)}</p>` : ''}${url ? `<p><a class="out" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open the setlist on ${esc(new URL(url).hostname.replace(/^www\./, ''))}</a></p>${setlistTools(x)}` : ''}</details>` : ''}${url ? '' : setlistTools(x)}</li>`;
 }).join('')}</ul>`;
 function gigPage(id) {
   const rows = rowsOf(app.state).filter(r => r.gigId === id).sort((a, b) => b.headliner - a.headliner || a.band.localeCompare(b.band));
@@ -169,6 +171,7 @@ function gigPage(id) {
     ${gigPhotos(id)}
     ${r.price != null ? `<h2>Ticket price</h2><p>${r.price ? fmtPrice(r.price) : 'Free'}</p>` : ''}
     ${r.friends.length ? `<h2>Who came</h2><div class="chips">${r.friends.map((n, i) => `<a href="${link('friend', r.friendIds[i])}">${esc(n)}</a>`).join('')}</div>` : ''}
+    <section><h2>Share</h2><div class="pair"><a class="button" href="${link('share', id)}">Share this gig</a>${pictureLink('gig', id)}</div></section>
     <div class="pair"><a class="button primary" href="${link('edit', id)}">Edit</a><button class="danger" data-delete-gig="${esc(id)}">Delete</button></div>`;
 }
 

@@ -1,9 +1,9 @@
 ---
 id: REQ-004
 title: Sharing with friends, and quicker setlist links
-status: draft
+status: verified
 created: 2026-12-26
-approved:
+approved: 2026-12-26
 release:
 issue:
 ---
@@ -146,3 +146,6 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 ## History
 
 - 2026-12-26: Drafted from the product brief and Andy's request.
+- 2026-12-26: Approved by Andy, all parts.
+- 2026-12-26: Built. The link format is in [decision 0007](../decisions/0007-sharing-links.md).
+- 2026-12-26: Verified. See the [test report](../test-reports/REQ-004.md). AC18 to AC20 are for Andy to check on the phones.
