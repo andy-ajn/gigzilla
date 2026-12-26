@@ -31,6 +31,11 @@ All notable changes to this app are listed here, newest first. The format follow
 - Save without photos: a small, quick backup beside the full one. Settings shows how big each will be, and how much space photos use.
 - Six more columns in the exported spreadsheet: Gig rating, Band rating, Gig notes, Ticket price, Setlist and Setlist link. They can be edited and brought back.
 - Sort Bands and Friends by most gigs or A to Z. Each page remembers your choice.
+- Share a gig as a link. A friend sees it first, then adds it without typing it in, and only once. Ratings, notes, price, who came and typed setlists are left out unless you tick them.
+- Compare histories: load a file from a friend to see the gigs you were both at, the bands you have both seen, and the gigs only they went to.
+- Share a picture of a gig or a year, made on the phone.
+- A Sharing page in the menu, for pasting a link, swapping files with a friend, and inviting someone to the app.
+- Find setlist opens a setlist.fm search for a band and year. Add link saves the link without opening the edit screen.
 
 ### Changed
 
@@ -42,7 +47,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - A backup now includes your photos. Its name ends in .backup instead of .json.
 - The backup reminder also appears after 20 new photos. A backup made without photos doesn't clear that part.
 - Search also looks in gig notes and setlists.
-- Suggest genres is the one thing that sends anything off the phone: band names go to musicbrainz.org while a lookup you started is running.
+- Suggest genres sends band names to musicbrainz.org while a lookup you started is running. Find setlist opens setlist.fm with one band's name and the year. Nothing else goes anywhere unless you share it.
 - The backup reminder also appears after 10 bands have had their genre changed.
 - The Import and Cancel buttons stay in view on the import preview, instead of sitting below a long list.
 

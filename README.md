@@ -2,17 +2,18 @@
 
 A concert diary for your phone. Add and edit the gigs you've been to, with or without a signal, then look them up and see your stats.
 
-**Status:** the first release (REQ-001) is built and ready to try on a phone. Friends and genres (REQ-002) are built. Notes, ratings and photos (REQ-003) are built and being tested. Its address is <https://andy-ajn.github.io/gigzilla/>, which works once GitHub Pages is switched on and the app has been merged to `main`.
+**Status:** the first release (REQ-001) is built and ready to try on a phone. Friends and genres (REQ-002) are built. Notes, ratings and photos (REQ-003) and sharing (REQ-004) are built and being tested. Its address is <https://andy-ajn.github.io/gigzilla/>, which works once GitHub Pages is switched on and the app has been merged to `main`.
 
 - [Product brief](docs/product-brief.md): what the app is for, and its four planned releases
 - [REQ-001](docs/specs/REQ-001-add-edit-gigs.md): the spec for the first release
 - [REQ-002](docs/specs/REQ-002-friends-and-genres.md): the spec for friends and genres
 - [REQ-003](docs/specs/REQ-003-notes-ratings-photos.md): the spec for notes, ratings and photos
+- [REQ-004](docs/specs/REQ-004-sharing.md): the spec for sharing with friends
 - [REQ-005](docs/specs/REQ-005-friends-area.md): the spec for the Friends area
 - [REQ-006](docs/specs/REQ-006-navigation.md): the spec for the menu, tabs and Settings
 - [Decisions](docs/decisions/): why it is built the way it is
 
-Gigzilla is an installable web app for Android and iPhone. Your records stay on your own device, with one exception: if you start **Suggest genres**, band names are sent to MusicBrainz. It is a separate app from [Gig Log](https://github.com/andy-ajn/gig-log), which browses a concert spreadsheet.
+Gigzilla is an installable web app for Android and iPhone. Your records stay on your own device, unless you share something. Two other buttons use the internet: **Suggest genres** sends band names to MusicBrainz, and **Find setlist** opens a setlist.fm search for one band. It is a separate app from [Gig Log](https://github.com/andy-ajn/gig-log), which browses a concert spreadsheet.
 
 ## What it does
 
@@ -27,6 +28,9 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
 - **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. Bands and friends can be sorted by most gigs or A to Z. The menu at the top lists every page, and five of them are also tabs at the bottom.
+- **Share a gig as a link.** The gig is packed inside the link, so there is no server, and anyone who has the link can read it. Ratings, notes, price, who came and typed setlists are left out unless you tick them. On an iPhone, links open in Safari, so copy the link and paste it under Sharing in the installed app.
+- **Compare with a friend.** Each of you makes a file under Sharing. Loading a friend's file shows the gigs you were both at, and changes nothing.
+- **Share a picture** of a gig or a year.
 - **Settings**, behind the cog, holds import and export, backups, dark and light mode, and recently deleted items.
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".
