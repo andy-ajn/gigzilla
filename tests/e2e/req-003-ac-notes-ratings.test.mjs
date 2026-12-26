@@ -96,7 +96,6 @@ test('ac5_aGigCanBeRatedOnItsDayButNotBefore', async t => {
 test('ac6_topRatedAndAverages', async t => {
   const { p } = await K.phoneWithSampleC(t, { withPhotos: false }); await go(p, '#/stats');
   assert.deepEqual(await rows(p, 'Top rated bands'), ['Night Ferry 2 ratings ★ 4½', 'Velvet Harbour 2 ratings ★ 4½', 'Tin Comets 1 rating ★ 3']);
-  assert.deepEqual((await rows(p, 'Top rated gigs')).map(x => [x.match(/\d+ \w+ \d{4}/)[0], x.match(/★ (.*)$/)[1]]), [['14 Mar 2019', '4½'], ['18 Jan 2020', '4'], ['2 Jul 2022', '3']]);
   await B.openBand(p, 'Velvet Harbour'); assert.match(await viewText(p), /4½ average from 2 ratings/); await B.openBand(p, 'Paper Lanterns'); assert.doesNotMatch(await viewText(p), /average/);
   // The same average from fewer ratings comes after, although its name isn't last.
   await S.openGig(p, PICK.jan19); await C.rate(p, 'Paper Lanterns', 4.5); await go(p, '#/stats'); assert.deepEqual((await rows(p, 'Top rated bands')).map(x => x.replace(/ \d+ rating.*/, '')), ['Night Ferry', 'Velvet Harbour', 'Paper Lanterns', 'Tin Comets']);

@@ -24,7 +24,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - Friends has its own area, with a search box, filters and the date you were last at a gig together. Home shows how many friends you've been to gigs with.
 - A menu at the top of every screen lists all the main pages, including T-shirts and Stats. The phone's Back closes it.
 - Quick notes: on the day of a gig, and until noon the next day, Home has Add note and Add photo buttons for it. Each gig also has its own notes, over as many lines as you like.
-- Ratings from half a star to five stars, for a gig and for each band that played. Stats has your top rated gigs and bands, and a band's page shows its average.
+- Ratings from half a star to five stars, for a gig and for each band that played. Stats has your top rated bands, and a band's page shows its average.
 - Photos for each gig, from the camera or the gallery, marked as Concert, Poster or Ticket stub. The app keeps its own smaller copy, without the place it was taken. Tap one to see it full screen, zoom in, or save a copy.
 - Ticket prices in Australian dollars, with the total for each year in Stats.
 - A setlist, or a link to one, for each band at a gig.
@@ -34,7 +34,7 @@ All notable changes to this app are listed here, newest first. The format follow
 ### Changed
 
 - The top bar shows the app's icon and name, with buttons for Search, Settings and the menu.
-- Stats starts with genres, gig types, top venues, top rated bands, friends, festivals, top rated gigs and biggest days, then everything else.
+- Stats starts with genres, gig types, top venues, top rated bands, friends, festivals and biggest days, then everything else.
 - The bottom bar is one row of five, with icons: Home, Gigs, Bands, Friends and Stats. Venues, Upcoming, Calendar, Genres and T-shirts are in the menu.
 - Settings, behind the cog, replaces More.
 - The stored data and backups move to a new version. Records and backups from earlier versions still open. Save a backup before updating: an updated phone can't go back.

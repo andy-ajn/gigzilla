@@ -51,7 +51,7 @@ test('ratings with a keyboard, a screen reader and a narrow screen', async t => 
 
 test('stats: top rated, averages and ticket prices; a price and setlist on the form', async t => {
   const { p, errors } = await sampleC(t, { withPhotos: false }), rows = async h => (await S.section(p, h).locator('li').allInnerTexts()).map(x => x.replace(/\s+/g, ' ').trim()); await go(p, '#/stats');
-  assert.deepEqual(await rows('Top rated bands'), ['Night Ferry 2 ratings ★ 4½', 'Velvet Harbour 2 ratings ★ 4½', 'Tin Comets 1 rating ★ 3']); assert.deepEqual((await rows('Top rated gigs')).map(x => x.match(/\d+ \w+ \d{4}/)[0]), ['14 Mar 2019', '18 Jan 2020', '2 Jul 2022']);
+  assert.deepEqual(await rows('Top rated bands'), ['Night Ferry 2 ratings ★ 4½', 'Velvet Harbour 2 ratings ★ 4½', 'Tin Comets 1 rating ★ 3']);
   const cost = await S.section(p, 'Ticket prices').innerText(); assert.match(cost, /\$239\.90 spent across 3 gigs with a price/); assert.match(cost, /2020\s+\$150\.00\s+2\s+2019\s+\$89\.90\s+1/); await B.openBand(p, 'Velvet Harbour'); assert.match(await viewText(p), /★ 4½ average from 2 ratings/);
   await S.editGig(p, PICK.mar); for (const bad of ['-5', 'lots']) { await p.getByLabel('Ticket price').fill(bad); await button(p, 'Save gig').click(); await p.locator('#form-error', { hasText: 'ticket price as a number' }).waitFor(); } await p.getByLabel('Ticket price').fill('$45');
   assert.equal(await p.locator('#f-bands-1-setlist').isVisible(), false); await p.locator('details.setlist summary').nth(1).click(); await p.locator('#f-bands-1-setlist').fill('One\nTwo\nPaper Moon\nFour\nFive'); await p.locator('#f-bands-1-link').fill('javascript:alert(1)'); await button(p, 'Save gig').click(); await p.locator('#form-error', { hasText: 'web link' }).waitFor();
@@ -139,6 +139,6 @@ test('500 photos: Home reads none, a gig reads its own, and a backup saves and r
 
 test("Stats shows its sections in Andy's order, then the rest", async t => {
   const { p } = await sampleC(t, { withPhotos: false }); await go(p, '#/stats');
-  assert.deepEqual(await p.locator('#view section h2').allTextContents(), ['Genres', 'Gig types', 'Top venues', 'Top rated bands', 'Friends', 'Festivals', 'Top rated gigs', 'Biggest days', 'Ticket prices',
+  assert.deepEqual(await p.locator('#view section h2').allTextContents(), ['Genres', 'Gig types', 'Top venues', 'Top rated bands', 'Friends', 'Festivals', 'Biggest days', 'Ticket prices',
     'Longest spans', 'New bands per year', 'Band milestones', 'Busiest months', 'Days of the week', 'Streaks and gaps']);
 });
