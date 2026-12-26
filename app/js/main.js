@@ -8,7 +8,7 @@ import { backupStatus, snoozed } from './core/reminder.js';
 import * as V from './core/views.js';
 import { $, esc, plural, ask, toast, closeDialog, fold, link } from './ui.js';
 import { toggleMenu, menuKey, leaveMenu, watchMenu } from './menu.js';
-import { PAGES, SEARCHABLE, ui } from './pages.js';
+import { PAGES, SEARCHABLE, ui, setSort } from './pages.js';
 import { PHOTO_PAGES, PHOTO_ACTIONS, addPhotos, showPictures, photoKey } from './photos.js';
 import { RATING_ACTIONS } from './rating.js';
 import { backupSize } from './core/backup.js';
@@ -140,6 +140,7 @@ const ACTIONS = {
   ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS,
   addNote: el => { location.hash = link('note', el.dataset.addNote); },
   clear: () => { ui.filters = V.noFilters(); redrawResults(); },
+  sort: el => { const { sort } = el.dataset; setSort(...sort.split(':')); ui.limit = 100; redrawResults(); $(`[data-sort="${sort}"]`)?.focus({ preventScroll: true }); },
   more: () => { ui.limit += 200; redrawResults(); },
   startFresh: () => { forms.startFresh(); render(); },
   export: () => files.saveExport(), exportShare: () => files.saveExport(true),

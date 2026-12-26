@@ -26,7 +26,7 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. It includes your photos, unless you choose Save without photos. Clearing the site's data in your browser deletes everything in the app, photos too.
 - **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
-- **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. The menu at the top lists every page, and five of them are also tabs at the bottom.
+- **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. Bands and friends can be sorted by most gigs or A to Z. The menu at the top lists every page, and five of them are also tabs at the bottom.
 - **Settings**, behind the cog, holds import and export, backups, dark and light mode, and recently deleted items.
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".

@@ -94,6 +94,7 @@ dialog h2{margin:0 0 8px;font-size:19px;overflow-wrap:anywhere}dialog p{margin:8
 .chips button{border:1px solid var(--line);border-radius:20px;padding:8px 14px;min-height:44px;font-size:15px;background:var(--card);color:var(--text)}
 .with-button .suggest{position:static;margin-top:4px;box-shadow:none}
 .with-button{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}.with-button .small{margin-top:37px;min-height:48px}
+.toggle.sort{margin-bottom:10px}.toggle.sort button{min-height:44px;padding:10px 4px;font-size:15px}
 .toggle small{display:block;font-size:12px;font-weight:400}
 .search{width:100%;margin-bottom:10px;padding:11px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 .sticky{position:sticky;bottom:calc(var(--tabs) - 1px + env(safe-area-inset-bottom));background:var(--bg);z-index:1}
