@@ -1,6 +1,6 @@
 // The pages for looking things up. Each returns HTML; nothing here changes any records.
 import { app } from './app.js';
-import { APP_NAME } from './config.js';
+import { APP_NAME, PREFIX } from './config.js';
 import { fmt, todayIso, until, isoDay, daysBetween, LONG_MONTHS, UNKNOWN_VENUE, keyOf } from './core/names.js';
 import { rowsOf, recentlyDeleted, genreList } from './core/model.js';
 import * as V from './core/views.js';
@@ -78,14 +78,23 @@ function home() {
     (t.headlineSets ? section('Headline sets per year', bars(V.perYear(rows, V.headCount).map(year)), 'Bands marked as headliner') : '');
 }
 
-function directory(kind, title) {
+// How Bands and Friends are sorted. Each page keeps its own choice on this device.
+const sorts = {}, sortKey = page => `${PREFIX}-sort-${page}`;
+export function sortOf(page) {
+  if (!sorts[page]) { let kept; try { kept = localStorage.getItem(sortKey(page)); } catch { /* use the usual order */ } sorts[page] = kept === 'name' ? 'name' : 'gigs'; }
+  return sorts[page];
+}
+export function setSort(page, sort) { sorts[page] = sort; try { localStorage.setItem(sortKey(page), sort); } catch { /* lasts until the app closes */ } }
+export const sortBar = page => `<div class="toggle sort" role="group" aria-label="Sort by">${V.SORTS.map(([v, t]) => `<button type="button" data-sort="${page}:${v}" aria-pressed="${sortOf(page) === v}">${t}</button>`).join('')}</div>`;
+
+function directory(kind, title, sortable) {
   const [field] = KIND[kind], q = ui.query.toLowerCase();
-  const all = V.top(filtered(), field).filter(i => !q || i.name.toLowerCase().includes(q));
+  const found = V.top(filtered(), field).filter(i => !q || i.name.toLowerCase().includes(q)), all = sortable ? V.inOrder(found, sortOf(sortable)) : found;
   const items = all.slice(0, ui.limit).map(i => ({
     href: link(kind, i.id), title: i.name, side: i.n,
     sub: kind === 'band' ? `Last seen ${fmt(i.rows.at(-1).date)}` : kind === 'venue' ? [i.rows[0].city, plural(V.uniq(i.rows, 'bandId'), 'band')].filter(Boolean).join(' · ') : plural(V.uniq(i.rows, 'bandId'), 'band')
   }));
-  return `<h1>${title}</h1>${filterBar()}<p class="note">${plural(all.length, 'result')} · number on the right is gigs</p>${list(items)}${more(all.length - ui.limit)}`;
+  return `<h1>${title}</h1>${filterBar()}${sortable ? sortBar(sortable) : ''}<p class="note">${plural(all.length, 'result')} · number on the right is gigs</p>${list(items)}${more(all.length - ui.limit)}`;
 }
 
 function search() {
@@ -259,7 +268,7 @@ function reportPage(id) {
 export const PAGES = {
   home, search, upcoming, calendar, tshirts, check, deleted, stats: statsPage, gig: gigPage, imports: reportsPage, report: reportPage,
   gigs: () => `<h1>Gigs</h1>${filterBar()}${gigList(filtered())}`,
-  bands: () => directory('band', 'Bands'), venues: () => directory('venue', 'Venues'), festivals: () => directory('festival', 'Festivals'), cities: () => directory('city', 'Places'),
+  bands: () => directory('band', 'Bands', 'bands'), venues: () => directory('venue', 'Venues'), festivals: () => directory('festival', 'Festivals'), cities: () => directory('city', 'Places'),
   ...Object.fromEntries(['band', 'venue', 'city', 'festival', 'year'].map(k => [k, id => detail(k, id)]))
 };
 export const SEARCHABLE = { bands: 'Find a band', venues: 'Find a venue or stage', festivals: 'Find a festival', cities: 'Find a place', friends: 'Find a friend', search: 'Search everything' };

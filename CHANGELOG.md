@@ -30,6 +30,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - A setlist, or a link to one, for each band at a gig.
 - Save without photos: a small, quick backup beside the full one. Settings shows how big each will be, and how much space photos use.
 - Six more columns in the exported spreadsheet: Gig rating, Band rating, Gig notes, Ticket price, Setlist and Setlist link. They can be edited and brought back.
+- Sort Bands and Friends by most gigs or A to Z. Each page remembers your choice.
 
 ### Changed
 

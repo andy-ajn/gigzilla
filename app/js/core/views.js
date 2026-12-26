@@ -52,6 +52,9 @@ export function totals(rows) {
 // ---------- friends and genres ----------
 // Rows for gigs that all of these friends (how: "and"), or any of them ("or"), were at. Others may have been there too.
 export const withFriends = (rows, ids, how = 'and') => ids.length ? rows.filter(r => how === 'or' ? ids.some(id => r.friendIds.includes(id)) : ids.every(id => r.friendIds.includes(id))) : [];
+// The two orders for the Bands and Friends lists. Lists arrive with the most gigs first, so only A to Z needs work.
+export const SORTS = [['gigs', 'Most gigs'], ['name', 'A to Z']];
+export const inOrder = (items, sort) => sort === 'name' ? [...items].sort((a, b) => a.name.localeCompare(b.name)) : items;
 // Every friend on the list, with their number of gigs in these rows. Most gigs first.
 export const friendCounts = (state, rows) => liveFriends(state).map(f => ({ id: f.id, name: f.name, n: gigCount(withFriends(rows, [f.id])) })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 // Gigs, bands and sets for all metal together, then each genre in use, then bands with no genre yet.

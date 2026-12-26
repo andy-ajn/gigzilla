@@ -23,4 +23,4 @@ Plain JavaScript, HTML and CSS in `app/`, with no framework. Records live in the
 
 - Publish the `dist/` folder, not `app/`. Forgetting to change a version number can't leave phones on an old copy.
 - A new version waits until the app is closed or "Update now" is tapped, so it can't interrupt typing.
-- Everything kept in the browser starts with `gig-diary`: the database, the offline files and the colour setting. The name avoids both Gig Log's names and the app's own name, which may change.
+- Everything kept in the browser starts with `gig-diary`: the database, the offline files, and small settings such as the colours and how a list is sorted. The name avoids both Gig Log's names and the app's own name, which may change.

@@ -5,7 +5,7 @@ import { MAX_METAL } from './core/genres.js';
 import { fmt, todayIso } from './core/names.js';
 import * as V from './core/views.js';
 import { $, esc, plural, link, list, section, tiles, ask, toast, genreOptions } from './ui.js';
-import { gigList, ui, filterBar, filtered, filtering } from './pages.js';
+import { gigList, ui, filterBar, filtered, filtering, sortBar, sortOf } from './pages.js';
 import { saveBackup } from './files.js';
 
 const all = () => M.rowsOf(app.state), past = () => V.pastRows(app.state, todayIso()), future = () => V.futureRows(app.state, todayIso());
@@ -15,9 +15,9 @@ const known = rec => rec.oldNames?.length ? `<p class="note">Also known as: ${es
 // ---------- friends ----------
 function friends() {
   const any = M.liveFriends(app.state).length, rows = filtered(), soon = future(), q = ui.query.toLowerCase().trim();
-  const people = V.friendCounts(app.state, rows).filter(f => (f.n || !filtering()) && (!q || f.name.toLowerCase().includes(q)));
+  const people = V.inOrder(V.friendCounts(app.state, rows).filter(f => (f.n || !filtering()) && (!q || f.name.toLowerCase().includes(q))), sortOf('friends'));
   const item = f => { const mine = V.withFriends(rows, [f.id]), n = V.gigCount(V.withFriends(soon, [f.id])); return { href: link('friend', f.id), title: f.name, sub: [mine.length ? `Last together ${fmt(mine.at(-1).date)}` : '', n ? `${n} upcoming` : ''].filter(Boolean).join(' · '), side: f.n }; };
-  return `<h1>Friends</h1>${any ? filterBar() + `<p class="note">${plural(people.length, 'result')} · number on the right is gigs</p>${list(people.map(item))}` : '<p class="note">Nobody yet. Add someone here, or under Who came? on a gig.</p>'}
+  return `<h1>Friends</h1>${any ? filterBar() + sortBar('friends') + `<p class="note">${plural(people.length, 'result')} · number on the right is gigs</p>${list(people.map(item))}` : '<p class="note">Nobody yet. Add someone here, or under Who came? on a gig.</p>'}
     ${any > 1 ? '<a class="button" href="#/together">Look up friends together</a>' : ''}<a class="button primary" href="#/newfriend">Add a friend</a>`;
 }
 // Bands first, always. The dates are behind the Gigs button.
