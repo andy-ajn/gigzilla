@@ -267,7 +267,7 @@ function showProblems(list) {
 }
 
 // "Did you mean...?" for look-alike names and old names. Returns the choices, or null to go back to typing.
-async function settleNames(find) {
+export async function settleNames(find) {
   const choices = {};
   for (let q; (q = find(choices)[0]);) {
     const word = WORD[q.store], old = q.status === 'old', first = q.matches[0];
@@ -294,7 +294,7 @@ async function takeFriend(c, wanted = false) {
   return true;
 }
 // Finds who a typed name means: { id, t }, { t, isNew } or null to go back to typing.
-async function settleFriend(name) {
+export async function settleFriend(name) {
   const key = `friends:${keyOf(name)}`, c = M.checkName(app.state, 'friends', name), was = c.matches?.[0];
   if (c.status === 'existing') return { id: was.id, t: was.name };
   if (c.status === 'new') return { id: null, t: name, isNew: true };

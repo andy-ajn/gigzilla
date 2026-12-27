@@ -7,7 +7,7 @@ import * as B from './req-002-steps.mjs';
 import { here } from '../helpers.mjs';
 const { go, button, viewText } = S;
 
-const PAGES = [['Home', '#/home', null], ['Gigs', '#/gigs', 'Gigs'], ['Upcoming', '#/upcoming', 'Upcoming'], ['Calendar', '#/calendar', null], ['Bands', '#/bands', 'Bands'], ['Venues', '#/venues', 'Venues'], ['Friends', '#/friends', 'Friends'], ['Genres', '#/genres', 'Genres'], ['T-shirts', '#/tshirts', /T-shirts/], ['Stats', '#/stats', 'Stats']];
+const PAGES = [['Home', '#/home', null], ['Gigs', '#/gigs', 'Gigs'], ['Upcoming', '#/upcoming', 'Upcoming'], ['Calendar', '#/calendar', null], ['Bands', '#/bands', 'Bands'], ['Venues', '#/venues', 'Venues'], ['Friends', '#/friends', 'Friends'], ['Genres', '#/genres', 'Genres'], ['T-shirts', '#/tshirts', /T-shirts/], ['Stats', '#/stats', 'Stats'], ['Sharing', '#/sharing', 'Sharing']];
 const NAMES = PAGES.map(x => x[0]), TABS = ['Home', 'Gigs', 'Bands', 'Friends', 'Stats'];
 const top = p => p.locator('header'), menuButton = p => top(p).getByRole('button', { name: 'Menu', exact: true }), back = p => top(p).getByRole('button', { name: 'Back', exact: true });
 const menu = p => p.getByRole('navigation', { name: 'All pages' }), tabs = p => p.getByRole('navigation', { name: 'Main pages' });
@@ -138,21 +138,21 @@ test('ac6_nothingIsCutOffOnNarrowScreensInEitherMode', async t => {
         const five = await targets(p, '#tabs a'); assert.equal(five.length, 5); tidy(five, where, width, 832);
         if (await p.evaluate(() => { scrollTo(99, 0); return scrollX > 0 || document.documentElement.scrollWidth > innerWidth; })) wide.push(where);
       }
-      await open(p); const ten = await targets(p, '#menu a'); assert.equal(ten.length, 10); tidy(ten, `${mode} ${width} menu`, width, 832); tidy(await targets(p, 'header .bar a, header .bar button'), 'bar with the menu open', width, 832);
+      await open(p); const ten = await targets(p, '#menu a'); assert.equal(ten.length, PAGES.length); tidy(ten, `${mode} ${width} menu`, width, 832); tidy(await targets(p, 'header .bar a, header .bar button'), 'bar with the menu open', width, 832);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await menuButton(p).click(); await closed(p);
     }
   }
   assert.deepEqual(wide, [], 'these scroll sideways');
-  await p.setViewportSize({ width: 384, height: 500 }); await go(p, '#/home'); await open(p); const last = menu(p).getByRole('link', { name: 'Stats' }), b = await menu(p).boundingBox(); assert.ok(b.y + b.height <= 500); assert.equal(await inView(p, last), false, 'the screen is short enough to need scrolling');
+  await p.setViewportSize({ width: 384, height: 500 }); await go(p, '#/home'); await open(p); const last = menu(p).getByRole('link', { name: 'Sharing' }), b = await menu(p).boundingBox(); assert.ok(b.y + b.height <= 500); assert.equal(await inView(p, last), false, 'the screen is short enough to need scrolling');
   await swipeUp(p, 250, 420, 100); assert.ok(await inView(p, last), 'a swipe reaches the last page');
-  const s = await last.boundingBox(); await p.touchscreen.tap(s.x + 40, s.y + s.height / 2); await drawn(p, PAGES[9]); await closed(p); assert.deepEqual(errors, []);
+  const s = await last.boundingBox(); await p.touchscreen.tap(s.x + 40, s.y + s.height / 2); await drawn(p, PAGES.at(-1)); await closed(p); assert.deepEqual(errors, []);
 });
 
 const flat = s => s.replace(/\s+/g, ' ').trim();
 // What More showed in the version before this one, apart from the Genres and T-shirts links, and with REQ-003's changes for photos. The storage note's first word became its fold's title.
 const NOTES = ['Things worth a second look', "You can edit an exported file in Excel and import it again. You see every change before it is made. Sort whole rows only, so the hidden codes stay with their rows.", 'Last backup: 23 Dec 2026. Nothing has changed since.', "Copy your backup off this phone, such as to OneDrive or Google Drive. The app can't tell whether you have.",
   "he browser hasn't promised to keep your records if space runs low. Installing the app and using it often helps. Clearing this site's data in the browser deletes everything here either way, photos included, and also deletes Gig Log's data if you use it, so keep a backup.", 'Android: open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.', 'iPhone: open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.',
-  'What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.', 'Genre suggestions use data from MusicBrainz, under the CC BY-NC-SA 3.0 licence.'];
+  'What you enter stays on this device unless you save or share it. Two buttons use the internet. While a Suggest genres lookup you started is running, band names are sent to musicbrainz.org. Find setlist opens a setlist.fm search with one band\'s name and the year.', 'Genre suggestions use data from MusicBrainz, under the CC BY-NC-SA 3.0 licence.'];
 test('ac7_settingsHasEverythingMoreHadInOrder', async t => {
   const { p, errors } = await sample(t); await S.backup(p); await go(p, '#/home'); await go(p, '#/settings');
   assert.deepEqual(await p.locator('#view h2').allInnerTexts(), ['Appearance', 'Backup', 'Spreadsheet', 'Your records', 'Photos', 'This phone', 'Erase']);

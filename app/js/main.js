@@ -16,10 +16,12 @@ import { photoTotals } from './core/photos.js';
 import { fileSize } from './core/values.js';
 import * as forms from './forms.js';
 import * as files from './files.js';
+import { SHARING_PAGES, SHARING_ACTIONS, sharingInput, leaveSharing, openFriendFile } from './sharing.js';
+import { PICTURE_PAGES, PICTURE_ACTIONS, pictureInput, leavePicture } from './picture.js';
 import { LIST_PAGES, LIST_ACTIONS, listInput } from './lists.js';
 import { LOOKUP_PAGES, LOOKUP_ACTIONS, CREDIT, lookupInput, reloadLookup, otherWindowLookup } from './lookup.js';
 
-const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES, ...PHOTO_PAGES };
+const SHOW = { ...PAGES, ...LIST_PAGES, ...LOOKUP_PAGES, ...PHOTO_PAGES, ...SHARING_PAGES, ...PICTURE_PAGES };
 const FORMS = ['add', 'edit', 'shirt', 'rename', 'newfriend', 'newgenre', 'note', 'notes'];
 // The pages with no back arrow: the ones in the menu, and Settings.
 const MAIN = [...document.querySelectorAll('#menu [data-page]')].map(a => a.dataset.page).concat('settings');
@@ -61,7 +63,7 @@ function settingsPage() {
         Clearing this site's data in the browser deletes everything here either way, photos included, and also deletes Gig Log's data if you use it, so keep a backup.</p>
         ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}`)}
       ${fold('Install on your phone', '<ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul>')}
-      ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. The one exception is Suggest genres: while a lookup you started is running, band names are sent to musicbrainz.org.</p>${CREDIT}`)}</section>
+      ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. Two buttons use the internet. While a Suggest genres lookup you started is running, band names are sent to musicbrainz.org. Find setlist opens a setlist.fm search with one band\'s name and the year.</p>${CREDIT}`)}</section>
     <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>`;
 }
 
@@ -73,8 +75,8 @@ function render() {
   const focusSearch = page === 'search' && lastPage !== 'search';
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
   $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'settings' ? settingsPage() : (SHOW[page] || SHOW.home)(a, b));
-  banners(form || page === 'import');
-  $('#add').hidden = form || ['import', 'addto', 'review', 'photo'].includes(page);        // it would cover their buttons
+  banners(form || ['import', 'shared'].includes(page));
+  $('#add').hidden = form || ['import', 'addto', 'review', 'photo', 'share', 'shared', 'picture', 'sharing'].includes(page);        // it would cover their buttons
   $('#back').hidden = MAIN.includes(page || 'home');
   document.querySelectorAll('a[data-page]').forEach(x => { const on = x.dataset.page === (page || 'home'); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (page === 'note' || page === 'notes') { const t = $('#f-text'); t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); }
@@ -93,10 +95,11 @@ const redrawResults = () => { const [page = 'home', a = '', b = ''] = where(); $
 // ---------- events ----------
 let gigScroll = 0;                      // where the gig's page was when a photo was opened from it
 addEventListener('hashchange', () => {
-  closeDialog(); leaveMenu(); forms.leaveForm();
+  closeDialog(); leaveMenu(); forms.leaveForm(); leaveSharing();
   const [page] = where(), from = lastPage, stay = ['calendar', 'together', 'photo'].includes(page) && lastPage === page, on = document.activeElement?.dataset;
   if (page !== 'import' && lastPage === 'import') files.cancelImport();
   if (page !== 'addto') ui.pick = null;
+  if (page !== 'picture') leavePicture();
   ui.query = ''; ui.limit = 100; ui.view = 'bands'; 
   if (page === 'photo' && from !== 'photo') gigScroll = scrollY;
   render(); if (page === 'gig' && from === 'photo') scrollTo(0, gigScroll); else if (!stay) scrollTo(0, 0);
@@ -106,11 +109,12 @@ addEventListener('gigs:redraw', redraw);
 const goMonth = key => location.replace(`#/calendar/${key}`);
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else { forms.formInput(e); listInput(e); }
+  if (e.target.id === 'q') { ui.query = e.target.value; ui.limit = 100; redrawResults(); } else { forms.formInput(e); listInput(e); sharingInput(e.target); }
 });
 function filePicked(t) {
   const all = [...t.files], [file] = all; t.value = '';
   if ('photos' in t.dataset) { closeDialog(); addPhotos(t.dataset.photos, all); }
+  if ('friendFile' in t.dataset) openFriendFile(file);
   if ('import' in t.dataset) files.openImport(file);
   if ('restore' in t.dataset) files.openRestore(file);
 }
@@ -125,7 +129,7 @@ document.addEventListener('change', e => {
   if (t.files?.length) return filePicked(t);
   if (t.dataset.calpart) { const [y, m] = ['y', 'm'].map(p => $(`[data-calpart=${p}]`).value); goMonth(`${y}-${m}`); }
   if (t.dataset.filter) { ui.filters[t.dataset.filter] = t.value; ui.limit = 100; redrawResults(); }
-  files.importInput(t); lookupInput(t); listInput(e);
+  files.importInput(t); lookupInput(t); listInput(e); pictureInput(t);
 });
 document.addEventListener('keydown', e => {
   if (menuKey(e) || photoKey(e)) return;
@@ -137,7 +141,7 @@ document.addEventListener('focusout', forms.formFocusOut);
 document.addEventListener('submit', e => { e.preventDefault(); forms.submitForm(); });
 
 const ACTIONS = {
-  ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS,
+  ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS, ...SHARING_ACTIONS, ...PICTURE_ACTIONS,
   addNote: el => { location.hash = link('note', el.dataset.addNote); },
   clear: () => { ui.filters = V.noFilters(); redrawResults(); },
   sort: el => { const { sort } = el.dataset; setSort(...sort.split(':')); ui.limit = 100; redrawResults(); $(`[data-sort="${sort}"]`)?.focus({ preventScroll: true }); },
