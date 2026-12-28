@@ -16,7 +16,7 @@ Friends who were at the same gig have to type it in again, and there is no way t
 
 ## Outcome
 
-Andy can send a gig to a friend, who adds it with a tap. He can load a friend's file to see the gigs they were both at, and share a picture of a gig or a year. A friend can set up their own empty copy. Finding and linking a setlist takes a few taps from the gig's page.
+Andy can send a gig to a friend, who adds it with a tap. He can load a friend's file to see the gigs they were both at and add the rest, with who went and the ticket price, and share a picture of a gig or a year. A friend can set up their own empty copy. Finding and linking a setlist takes a few taps from the gig's page.
 
 ## How it should work
 
@@ -45,10 +45,21 @@ There is no account and no server. **[Andy]** Nothing leaves the phone until you
 
 ### Compare histories
 
-- A new **Sharing** page, in the menu, has **Make a file for a friend**. It holds past gigs only: date, venue or festival, city, and bands. It also holds your name, if you add one. It never holds notes, ratings, prices, friends, photos or setlists. It is not a backup.
+- A new **Sharing** page, in the menu, has **Make a file for a friend**. It holds past gigs only, each with what a gig link always holds, plus the **ticket price** and **who came** **[Andy, 29 December]**. It never holds notes, ratings, photos or typed setlists. It is not a backup.
+- **[Andy, 29 December]** The file needs your name, which is added to the people who went on every gig in it. You type it once, not once per gig, and the app remembers it. The page says that prices and people are in the file.
 - **Load a friend's file** **[Andy]** shows: how many gigs you were both at, listed newest first; bands you have both seen; and gigs they went to that you didn't.
 - Two gigs match when the date is the same and the venue or festival has the same name. If only the place name differs, they still match when at least one band is the same.
-- Loading a file changes nothing in your records, and the app doesn't keep it. Load it again to see it again.
+- Loading a file changes nothing in your records by itself, and the app doesn't keep it. Load it again to see it again.
+
+### Add gigs from a friend's file
+
+**[Andy, 29 December]** A friend can import the file and get the gigs, the price and the people who went. The details below are proposals.
+
+- After loading a file, **Add gigs from this file** lists every gig in it that you don't have. All start ticked, and you untick any you weren't at. Nothing is saved until you tap the button at the bottom.
+- The app asks which person in the file is you, and leaves you off Who came. If the name you typed under Sharing is in the file, it is already chosen.
+- A gig you already have isn't added again. If yours has no price, it gets theirs, and people missing from yours are added. A price or person you entered is never replaced or removed. These can be unticked too.
+- A name one letter away from one of yours is shown under Did you mean…?, and stays separate unless you choose yours. Someone in Recently deleted comes back if you add a gig with them, and the page says so.
+- A file made before this change can still be compared, but its gigs can't be added, because it doesn't say which places are festivals, or hold prices or people. The page says to ask for a new one. An older app refuses a new file and says to update.
 
 ### Picture summary
 
@@ -88,9 +99,20 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 
 **Compare**
 
-- **AC9** (auto): Given a file made from Sample C, then it holds past gigs only, and no note, rating, price, friend, photo or setlist.
+- **AC9** (auto): Given a file made from Sample C, then it holds past gigs only, and no note, rating, photo or typed setlist. *(Changed 29 December: price and friends are now included, see AC21.)*
 - **AC10** (auto): Given a friend's file with two gigs matching mine by date and place, one matching by date and band with the venue spelt differently, one on the same date elsewhere with other bands, and one on another date, then it shows 3 shared gigs and 2 that only they went to. My records and backup status are unchanged.
 - **AC11** (auto): Given a spreadsheet, a backup or a damaged file is chosen, then it is refused with a reason and nothing changes.
+
+**Add gigs from a friend's file**
+
+- **AC21** (auto): Given no name, or one with a comma, then the file can't be made and the page says why. Given a name, then every gig in the file has its price, its people and that name, once.
+- **AC22** (auto): Given an app with none of the gigs, when I add them from the file and say which person is me, then each has the same date, place, bands and price, and the same people, plus the sender and without me.
+- **AC23** (auto): Given I untick a gig, then it isn't added. Loading the file again offers only that one.
+- **AC24** (auto): Given I already have a gig from the file, then it isn't added twice. It gets a price only if it had none, and any missing people. Nothing I entered changes.
+- **AC25** (auto): Given people are named and I haven't said which is me, when I tap Add, then nothing is saved and the page asks.
+- **AC26** (auto): Given a look-alike name, then the page asks and my choice is used. Given someone in Recently deleted, then the page says they would come back.
+- **AC27** (auto): Given a file from before this change, then it still compares, and the page says why its gigs can't be added.
+- **AC28** (auto): Given a file with an impossible date, a negative price or damaged people, then it is refused and nothing changes.
 
 **Pictures**
 
@@ -113,7 +135,7 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 ## Out of scope
 
 - Live syncing, accounts, or a list of what you have sent.
-- Sending several gigs at once, or adding a friend's gigs from a compared file.
+- Choosing which gigs go into a friend's file.
 - Sending photos inside a gig link.
 - Fetching songs from setlist.fm, which needs a key and a server.
 
@@ -134,6 +156,7 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 ## Risks
 
 - **Links are readable by anyone who has them.** The share page shows what is included, and private extras start unticked.
+- **A friend's file names other people and what you paid.** The page says so beside the button.
 - **Received data comes from outside.** It must be checked and shown as plain text, like an imported file.
 - **iPhone needs the copy and paste step**, because [installed apps there don't share storage with Safari or open links](https://firt.dev/notes/pwa-ios/). AC19 checks that it is clear enough.
 - **Some messaging apps may break long links.** The 8,000 limit is a cautious guess, checked by AC18.
@@ -149,3 +172,5 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 - 2026-12-26: Approved by Andy, all parts.
 - 2026-12-26: Built. The link format is in [decision 0007](../decisions/0007-sharing-links.md).
 - 2026-12-26: Verified. See the [test report](../test-reports/REQ-004.md). AC18 to AC20 are for Andy to check on the phones.
+- 2026-12-29: Andy asked for the ticket price and the people who went in a friend's file, with the sender's name on every gig, so that it can be imported. Added AC21 to AC28 and changed AC9. The proposals in that section are for Andy to accept or change in the pull request.
+- 2026-12-29: Built and tested. See the [test report](../test-reports/REQ-004.md).

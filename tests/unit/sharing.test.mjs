@@ -68,9 +68,9 @@ test('forty bands fit in a link, and extras that don\'t are named', async () => 
   [s] = change(s, tx => addNote(tx, id, noise(1100))); assert.deepEqual(new Set(await tooLongBecause(s, id, { extras: ['notes', 'price', 'setlists'], from: '', base: BASE })), new Set(['setlists', 'notes']));
 });
 
-test('a friend\'s file holds only past dates, places and bands, and matches the way the plan says', async () => {
+test('a friend\'s file holds past gigs with price and people but nothing else private, and matches the way the plan says', async () => {
   let { s } = full(); for (const g of [{ date: '2019-03-14', venue: 'Corner Arcade', bands: ['Velvet Harbour'] }, { date: '2021-05-05', venue: 'Rosella Rooms', bands: ['Glass Orchard', 'Copper Finch'] }, { date: '2022-07-02', venue: 'Town Hall', bands: ['Night Ferry'] }, { date: '2023-01-01', venue: 'Unknown venue', bands: ['Mine Only'] }, { date: '2027-02-20', venue: 'Future Hall', bands: ['Soon'] }]) [s] = add(s, g);
-  const own = await friendFile(s, { today: TODAY, from: 'Andy' }); assert.doesNotMatch(own, /SongOne|setlist\.fm|GigNote|BandNote|Alex|150|4\.5|Future|Soon|2027/); assert.equal((await readFriendFile(new Blob([own]))).gigs.length, 5);
+  const own = await friendFile(s, { today: TODAY, from: 'Andy' }); assert.doesNotMatch(own, /SongOne|GigNote|BandNote|4\.5|Future|Soon|2027/); assert.ok(JSON.parse(own).data.gigs.every(g => g.w.at(-1) === 'Andy')); assert.deepEqual([JSON.parse(own).data.gigs[1].p, JSON.parse(own).data.gigs[1].w], [15000, ['Alex', 'Andy']]); assert.equal((await readFriendFile(new Blob([own]))).gigs.length, 5);
   let [t] = add(newState(NOW), { date: '2020-01-18', festival: 'saltbush festival', bands: ['Nobody'] });
   for (const g of [{ date: '2019-03-14', venue: 'The Corner Arcade', bands: ['Velvet Harbour'] }, { date: '2021-05-05', venue: 'Rosella Bar', bands: ['Copper Finch'] }, { date: '2022-07-02', venue: 'Elsewhere', bands: ['Other'] }, { date: '2018-01-01', venue: 'Town Hall', bands: ['Night Ferry'] }, { date: '2023-01-01', venue: 'Unknown venue', bands: ['Theirs Only'] }]) [t] = add(t, g);
   const before = JSON.stringify([...s.gigs, ...s.sets, s.meta]), c = compare(s, await readFriendFile(new Blob([await friendFile(t, { today: TODAY, from: 'Sam' })])), TODAY);
@@ -78,8 +78,8 @@ test('a friend\'s file holds only past dates, places and bands, and matches the 
   assert.deepEqual(c.bands.map(b => [b.name, b.n, b.theirs]), [['Copper Finch', 1, 1], ['Night Ferry', 2, 1], ['Velvet Harbour', 1, 1]]); assert.equal(JSON.stringify([...s.gigs, ...s.sets, s.meta]), before);
 });
 test('other files are refused', async () => {
-  const { s } = full(), own = await friendFile(s, { today: TODAY }), read = x => readFriendFile(new Blob([x]));
-  await assert.rejects(readFriendFile((await makeBackup(s, { now: NOW })).file), /isn't a file made/); await assert.rejects(read('hello'), /isn't a file made/); await assert.rejects(read(own.slice(0, -9)), /damaged/); await assert.rejects(read(own.replace('Night', 'Knight')), /damaged/); await assert.rejects(read(own.replace('"version":1', '"version":2')), /newer/);
+  const { s } = full(), own = await friendFile(s, { today: TODAY, from: 'Andy' }), read = x => readFriendFile(new Blob([x]));
+  await assert.rejects(readFriendFile((await makeBackup(s, { now: NOW })).file), /isn't a file made/); await assert.rejects(read('hello'), /isn't a file made/); await assert.rejects(read(own.slice(0, -9)), /damaged/); await assert.rejects(read(own.replace('Night', 'Knight')), /damaged/); await assert.rejects(read(own.replace('"version":2', '"version":3')), /newer/);
 });
 
 // Every letter is counted as wide as a wide capital, so real text is narrower than this.

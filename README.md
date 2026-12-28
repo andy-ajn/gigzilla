@@ -31,13 +31,13 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
 - **Look things up:** search, friends, genres, bands, venues, festivals, places, years, stats, calendar, upcoming gigs and T-shirts. Bands and friends can be sorted by most gigs or A to Z. The menu at the top lists every page, and five of them are also tabs at the bottom.
 - **Share a gig as a link.** The gig is packed inside the link, so there is no server, and anyone who has the link can read it. Ratings, notes, price, who came and typed setlists are left out unless you tick them. On an iPhone, links open in Safari, so copy the link and paste it under Sharing in the installed app.
-- **Compare with a friend.** Each of you makes a file under Sharing. Loading a friend's file shows the gigs you were both at, and changes nothing.
+- **Swap gigs with a friend.** Make a file under Sharing. It has your past gigs, with ticket prices, who came, and your name on each one. A friend can load it to see the gigs you were both at, then add the others to their own diary.
 - **Share a picture** of a gig or a year.
 - **Settings**, behind the cog, holds import and export, backups, dark and light mode, and recently deleted items.
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".
 
-**Friends' names are in the files.** The exported spreadsheet and the backup both include them, along with your notes, ratings and ticket prices, so anyone you send one to can see them. Photos are only in the backup.
+**Friends' names are in the files.** The exported spreadsheet and the backup both include them, along with your notes, ratings and ticket prices, so anyone you send one to can see them. A file for a friend includes names and ticket prices, but no notes or ratings. Photos are only in the backup.
 
 Genre suggestions use data from MusicBrainz, under the [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) licence.
 

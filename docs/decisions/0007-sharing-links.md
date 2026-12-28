@@ -30,3 +30,4 @@ Andy wants to send a gig to a friend, with no server. It has to work between And
 - Links are limited to 8,000 characters. That is a cautious guess, which AC18 checks in a real messaging app. A 40-band festival fits. Long notes and typed setlists may not, and then the app says what to untick.
 - On iPhone, a link opens in Safari, which can't see the installed app's records. The friend copies the link and pastes it into the app.
 - Older browsers that can't compress (Safari before 16.4) can't send or open links. They get a message.
+- Since 29 December 2026, each gig in a friend's file is packed the same way as in a link, with its price and people, so both are checked by the same code. The file is now version 2. Version 1 files can still be compared.

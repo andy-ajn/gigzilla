@@ -80,7 +80,7 @@ The split and order are a **[proposal]**. The contents are Andy's choices unless
 **Example checks**
 - Send a gig with three bands. The friend adds it without retyping, and it appears once even if opened twice.
 - Private notes, price and the friends list are left out unless you tick them. [proposal]
-- Load a friend's file. It shows the gigs you were both at, matched by date and place, and changes nothing in your own records.
+- Load a friend's file. It shows the gigs you were both at, matched by date and place, and changes nothing in your own records until you choose gigs to add from it. *(Andy, 29 December 2026)*
 - Save a picture of your 2026 that fits a phone screen and shares to another app.
 - A friend sets up their own copy on an iPhone and sees none of Andy's data.
 
