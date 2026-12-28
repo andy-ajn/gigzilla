@@ -9,13 +9,13 @@ const ANY_DAY = '9999-12-31';            // a gig of mine counts as already here
 const once = names => [...new Map(names.map(n => [keyOf(n), n])).values()];
 
 // me: the reader's own name in the file, left off every gig because this is their diary.
-// news: gigs to add. updates: gigs already here with no price, or without some of the people. i: the gig's place in the file.
+// news: gigs to add, with listed: true if the reader is named on it. updates: gigs already here with no price, or without some of the people. i: the gig's place in the file.
 // similar: new names one letter away from one of mine. back: people who are in Recently deleted, and would return.
 export function planFriendGigs(state, file, me = '') {
   const tx = new Tx(state), mine = keyOf(me), others = g => once(g.full.friends).filter(n => !me || keyOf(n) !== mine), news = [], updates = [];
   for (const g of matchUp(state, file, ANY_DAY).theirs) {
     if (!g.full) continue;
-    if (!g.mine) { news.push({ i: g.i, gig: g.full, price: g.full.price, people: others(g) }); continue; }
+    if (!g.mine) { news.push({ i: g.i, gig: g.full, price: g.full.price, people: others(g), listed: !!me && g.full.friends.some(n => keyOf(n) === mine) }); continue; }
     const was = state.gigs.get(g.mine.id), here = new Set(was.friendIds || []);
     // Someone I deleted who is still linked to this gig stays off it.
     const people = others(g).filter(n => !here.has((tx.find('friends', n)?.rec || deletedFriend(state, n))?.id)), price = was.price == null ? g.full.price : null;
