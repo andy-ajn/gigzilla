@@ -26,8 +26,8 @@ test('ac14_whatCanBeTypedAsAPrice', async t => {
 test('ac15_aSetlistAndLinkUnderOneBandOnly', async t => {
   const s = await S.start(t), p = await s.open(), sent = K.outside(s.context, s.site); await S.addGig(p, { ...K.NIGHT, bands: ['Glass Orchard', 'Copper Finch'] }); await p.getByRole('link', { name: 'Edit', exact: true }).click(); assert.equal(await p.locator('#f-bands-1-setlist').isVisible(), false);
   const five = 'One\nTwo\nPaper Moon\nFour\nFive'; for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,hi']) { await setlist(p, 1, { songs: five, link: bad }); await refused(p, /Not saved.*web link/); assert.ok((await B.records(p)).sets.every(x => !x.link && !x.setlist)); }
-  await setlist(p, 1, { link: LINK }); await S.saveGig(p); const li = p.locator('.bands li'), other = li.filter({ hasText: 'Glass Orchard' }), mine = li.filter({ hasText: 'Copper Finch' }); assert.equal(await other.locator('details, .prose, a.out').count(), 0); assert.equal(await mine.locator('.prose').isVisible(), false);
-  await mine.locator('summary').click(); assert.equal(await mine.locator('.prose').innerText(), five); assert.equal(await mine.locator('a.out').getAttribute('href'), LINK); assert.deepEqual(sent, []);
+  await setlist(p, 1, { link: LINK }); await S.saveGig(p); const li = p.locator('.bands li'), other = li.filter({ hasText: 'Glass Orchard' }), mine = li.filter({ hasText: 'Copper Finch' }); assert.equal(await other.locator('details, .songs, a.out').count(), 0); assert.equal(await mine.locator('.songs').isVisible(), false);
+  await mine.locator('summary').click(); assert.deepEqual(await mine.locator('.songs > *').allInnerTexts(), five.split('\n')); assert.equal(await mine.locator('a.out').getAttribute('href'), LINK); assert.deepEqual(sent, []);
 });
 
 test('ac16_aFullBackupBringsEverythingBack', async t => {

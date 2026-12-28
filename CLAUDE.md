@@ -16,7 +16,7 @@ This repo uses the app factory (see `.claude/rules/factory.md`). Start a require
   features Safari on iPhone also has.
 - Dependencies policy: as few as possible, bundled in the repo and working offline. Each library in
   the app needs a decision record. Test-only libraries are fine.
-- Anything that must not change: works fully offline; no account, server or tracking; later
+- Anything that must not change: works fully offline; no account or tracking; no server, except the optional setlist server in REQ-007, which is off until setlist.fm agrees; later
   versions must open older data and backups.
 
 ## Commands
@@ -41,6 +41,8 @@ Agents use these exact commands. Keep them current.
 
 - This repo is public. Never commit real concert records, spreadsheets, backups or friends' names.
   Tests use made-up data.
+- Keep `SETLIST_SERVER` in `app/js/config.js` blank until Andy confirms that setlist.fm has agreed in
+  writing. Never commit its key. Tests use made-up answers and never contact setlist.fm.
 - Gig Log (https://github.com/andy-ajn/gig-log) is reference only. Never change it.
 - Gigzilla shares a browser storage area with Gig Log. Follow the storage names table in REQ-001.
 - Write for Andy in plain words: he is not a professional developer. Use en-AU spelling and
