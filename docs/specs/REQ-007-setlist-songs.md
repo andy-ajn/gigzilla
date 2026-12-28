@@ -1,9 +1,9 @@
 ---
 id: REQ-007
 title: Exact setlist lookup, and songs you have heard
-status: draft
+status: in-build
 created: 2026-12-28
-approved:
+approved: 2026-12-29
 release:
 issue:
 ---
@@ -16,7 +16,7 @@ issue:
 
 ## Outcome
 
-Find setlist opens on the right night. The songs can be pasted in from there in one go, without retyping. Searching for a song shows every time Andy has heard it, and who played it.
+Find setlist opens on the right night. The songs can be pasted in from there in one go, without retyping. Once setlist.fm agrees, one tap fetches them. Searching for a song shows every time Andy has heard it, and who played it.
 
 ## How it should work
 
@@ -57,14 +57,26 @@ Find setlist opens on the right night. The songs can be pasted in from there in 
 - Songs on a gig's page can be tapped to open the song's page.
 - A gig that only matches because of a song is listed under Songs, not again under Dates and notes.
 
-## Why the app can't fetch the songs by itself
+### Get songs: the automatic lookup, switched off for now
 
-setlist.fm has a free service for apps, and it can search by artist, date and venue. Its [terms](https://www.setlist.fm/help/api-terms) rule it out for a diary that keeps the songs:
+**[Andy]** On 29 December 2026 Andy asked for this to be built on the assumption that setlist.fm agrees. **setlist.fm has not agreed yet, so it is off in the published app.** Nothing about it shows on screen, and no request is made. Everything else in this spec works without it.
 
-- Apps may not keep copies of the data, except "for short periods". Gigzilla would have to store the songs for good, to search them and to work offline.
-- The access key may not be shared with anyone. Gigzilla has no server, so a key inside it would be public.
+- With the switch on, a past gig's band with no songs gets **Get songs**. It asks setlist.fm for that band and date, and only when tapped.
+- The answer opens the Add setlist box with the songs and link filled in, and the venue setlist.fm gives. You check it, then tap **Save**. Nothing is saved before that.
+- **The venue picks the right one. [Andy: "venue, if possible"]** If one result has the band's exact name, it is used. If several do, the one at your venue is used. Otherwise you choose from a list showing the band, venue and city.
+- If there is no setlist, no songs yet, no signal, or setlist.fm is busy, a message says which, and nothing changes.
+- The setlist.fm link is saved with the songs, and shown on the gig and beside each line of a song's page. setlist.fm asks for this wherever its data appears.
+- **A small server holds the access key.** setlist.fm's key must stay secret, and everything in Gigzilla is public. The server passes on one band name and one date, sends back the answer, and keeps nothing. It answers only Gigzilla's own web address. Its code is in `setlist-server/`.
+- The switch is the server's address in `app/js/config.js`. Blank means off.
 
-Whether a web page may contact the service at all was not tested, because the terms settle it. If setlist.fm gave Andy written permission to keep the songs, that would change the advice.
+To switch it on: setlist.fm agrees in writing, Andy gets a key and sets up the server, and the address goes into `config.js`. The steps are in [`setlist-server/README.md`](../../setlist-server/README.md).
+
+## Why it needs setlist.fm's agreement
+
+setlist.fm has a free service for apps. Its [terms](https://www.setlist.fm/help/api-terms) don't allow what Gigzilla needs:
+
+- Apps may not keep copies of the data, except "for short periods". Gigzilla has to store the songs for good, to search them and to work offline.
+- The access key may not be shared with anyone. That is why the key is on a server.
 
 MusicBrainz, which the app already uses for genres, can hold setlists too. In a small check on 28 December 2026 it listed very few Australian gigs, and none of the 5 events it returned had a setlist.
 
@@ -117,6 +129,16 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 - **AC12** (auto): Given records, a backup, a shared gig link and an export from the REQ-004 version, then all open unchanged, and songs in their setlists can be searched. Backups, links and exports made by this version have the same format as before.
 - **AC13** (auto): Given no signal, then adding, tidying and searching songs all work, and none of them makes a request.
 
+**Get songs**, tested with made-up answers, never the real service
+
+- **AC17** (auto): Given the published build, then Get songs is nowhere, and the page isn't allowed to contact any setlist server. Given a build with a server address, then it may contact that address and no other new one.
+- **AC18** (auto): Given one result with the band's name, when I tap Get songs, then the box opens with its songs, headings, cover notes and link, without tape. Nothing is saved until Save. Only the band name and date were sent.
+- **AC19** (auto): Given results for two venues, then the one at my venue is used. Given none is at my venue, or only another band's name comes back, then I choose.
+- **AC20** (auto): Given no result, a result with no songs, no signal, a busy answer or a broken one, then a message says so and nothing changes.
+- **AC21** (auto): The server refuses other websites, bad dates and anything but a lookup. It never sends out the key, and says so plainly if the key is missing or turned down.
+- **AC22** (auto): Given songs saved with a setlist.fm link, then the song's page links to that setlist.
+- **AC23** (manual): Once setlist.fm has agreed and the server is running, get a real setlist on the Galaxy S24+.
+
 **On the phone**
 
 - **AC14** (manual): On the Galaxy S24+, find a real setlist, copy the songs in Chrome, and use Add setlist, then Paste. The songs come out clean.
@@ -136,18 +158,21 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 
 ## Out of scope
 
-- Fetching songs automatically, for the reasons above.
+- Fetching many setlists at once. Each is one tap, as promised to setlist.fm.
 - A list of every song heard, and song numbers in Stats. Both would be easy to add later.
 - Joining two spellings of a song, or renaming a song everywhere.
 - Adding setlists to setlist.fm.
 
 ## Constraints
 
-- As in REQ-001: offline, no server, no tracking, no new library, and only features Safari on iPhone also has.
+- As in REQ-001: offline, no tracking, no new library, and only features Safari on iPhone also has.
+- Records never go to a server. The setlist server is the one exception to "no server", and only Get songs uses it.
+- The real service isn't called, and Get songs stays off, until Andy confirms that setlist.fm has agreed.
 - No new data version. Songs are worked out from the setlist text.
 
 ## Impact on the code
 
+- New `setlist-server/`, `core/setlistfm.js` and `setlists.js` for Get songs and the Add setlist box. `tools/build.mjs`: the page's security rule includes the server only when there is one.
 - New `core/songs.js`: tidying pasted text, and reading songs from a setlist.
 - `sharing.js`: `searchFor`, `setlistTools` and `editLink`. `pages.js`: `search`, `bandList` and a song page. `core/views.js`: `search`. `main.js`: the song page's address, and the About wording.
 - `README.md` and the About wording must say that Find setlist sends the band name and date.
@@ -155,14 +180,17 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 ## Risks
 
 - **setlist.fm's page could change**, or a phone could copy it differently. Tidy up might then leave stray lines. You see the result before saving, and AC14 checks a real one.
-- **setlist.fm's [site terms](https://www.setlist.fm/help/terms) are strict.** They limit copying its content, and say to link only to its home page. The links have been in Gigzilla since REQ-003. Pasting songs into a private diary is Andy's own choice, and the app never collects them itself.
+- **setlist.fm's [site terms](https://www.setlist.fm/help/terms) are strict.** They limit copying its content, and say to link only to its home page. The links have been in Gigzilla since REQ-003. Pasting songs into a private diary is Andy's own choice.
+- **The real service hasn't been tried.** The answers used in tests follow its published description. Small differences may turn up when it is switched on, which AC23 is for.
+- **The free key allows a limited number of lookups a day**, shared by everyone who uses the app.
 - **A date can be wrong**, such as a show that ended after midnight. The search then finds nothing, and the date can be changed on setlist.fm's page.
 
 ## Open questions
 
-- None. The choices above are proposals that Andy accepts, or changes, when he approves.
+- None that hold up the build. Get songs waits for setlist.fm's answer.
 
 ## History
 
 - 2026-12-28: Drafted from Andy's request.
 - 2026-12-29: Andy asked for a button to copy and paste the setlist once found. Added the Paste button, AC15 and AC16.
+- 2026-12-29: Andy asked to assume setlist.fm agrees and to build out the functionality. Taken as approval of this spec, with Get songs added (AC17 to AC23) and switched off until setlist.fm really has agreed.
