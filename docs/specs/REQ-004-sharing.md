@@ -55,7 +55,7 @@ There is no account and no server. **[Andy]** Nothing leaves the phone until you
 
 **[Andy, 29 December]** A friend can import the file and get the gigs, the price and the people who went. The details below are proposals.
 
-- After loading a file, **Add gigs from this file** lists every gig in it that you don't have. All start ticked, and you untick any you weren't at. Nothing is saved until you tap the button at the bottom.
+- After loading a file, **Add gigs from this file** lists every gig in it that you don't have. **[Andy, 29 December]** Once you say which person is you, only the gigs you're listed on are ticked. All the ticked gigs come first, including those already in your diary that can be updated. The rest come after them, unticked, and you can tick any you were at. If you aren't listed, no new gig starts ticked. Nothing is saved until you tap the button at the bottom.
 - The app asks which person in the file is you, and leaves you off Who came. If the name you typed under Sharing is in the file, it is already chosen.
 - A gig you already have isn't added again. If yours has no price, it gets theirs, and people missing from yours are added. A price or person you entered is never replaced or removed. These can be unticked too.
 - A name one letter away from one of yours is shown under Did you mean…?, and stays separate unless you choose yours. Someone in Recently deleted comes back if you add a gig with them, and the page says so.
@@ -107,7 +107,7 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 
 - **AC21** (auto): Given no name, or one with a comma, then the file can't be made and the page says why. Given a name, then every gig in the file has its price, its people and that name, once.
 - **AC22** (auto): Given an app with none of the gigs, when I add them from the file and say which person is me, then each has the same date, place, bands and price, and the same people, plus the sender and without me.
-- **AC23** (auto): Given I untick a gig, then it isn't added. Loading the file again offers only that one.
+- **AC23** (auto): Given I say which person is me, then only the new gigs I'm listed on are ticked. If I'm not listed, none are. I can tick or untick any, and only ticked ones are added. The ticked ones are shown first. Loading the file again offers the rest.
 - **AC24** (auto): Given I already have a gig from the file, then it isn't added twice. It gets a price only if it had none, and any missing people. Nothing I entered changes.
 - **AC25** (auto): Given people are named and I haven't said which is me, when I tap Add, then nothing is saved and the page asks.
 - **AC26** (auto): Given a look-alike name, then the page asks and my choice is used. Given someone in Recently deleted, then the page says they would come back.
@@ -174,3 +174,4 @@ Today is **23 December 2026**. **Sample C** is the made-up data in [REQ-003](REQ
 - 2026-12-26: Verified. See the [test report](../test-reports/REQ-004.md). AC18 to AC20 are for Andy to check on the phones.
 - 2026-12-29: Andy asked for the ticket price and the people who went in a friend's file, with the sender's name on every gig, so that it can be imported. Added AC21 to AC28 and changed AC9. The proposals in that section are for Andy to accept or change in the pull request.
 - 2026-12-29: Built and tested. See the [test report](../test-reports/REQ-004.md).
+- 2026-12-29: Andy asked for only the gigs the reader is listed on to start ticked. Changed AC23. What happens when they aren't listed is a proposal.
