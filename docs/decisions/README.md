@@ -13,3 +13,4 @@ template in `.claude/factory/templates/decision.md`.
 | [0005](0005-data-version-2.md) | Data version 2, for friends and genres | REQ-002 | 2026-12-23 |
 | [0006](0006-photos-and-backup-file.md) | How photos are stored, and the new backup file | REQ-003 | 2026-12-26 |
 | [0007](0007-sharing-links.md) | A shared gig travels inside its link | REQ-004 | 2026-12-26 |
+| [0008](0008-setlist-server.md) | A small server for setlist.fm's key, off until they agree | REQ-007 | 2026-12-29 |

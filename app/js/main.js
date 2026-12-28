@@ -17,6 +17,7 @@ import { fileSize } from './core/values.js';
 import * as forms from './forms.js';
 import * as files from './files.js';
 import { SHARING_PAGES, SHARING_ACTIONS, sharingInput, leaveSharing, openFriendFile } from './sharing.js';
+import { SETLIST_ACTIONS, canGetSongs } from './setlists.js';
 import { PICTURE_PAGES, PICTURE_ACTIONS, pictureInput, leavePicture } from './picture.js';
 import { LIST_PAGES, LIST_ACTIONS, listInput } from './lists.js';
 import { LOOKUP_PAGES, LOOKUP_ACTIONS, CREDIT, lookupInput, reloadLookup, otherWindowLookup } from './lookup.js';
@@ -63,7 +64,7 @@ function settingsPage() {
         Clearing this site's data in the browser deletes everything here either way, photos included, and also deletes Gig Log's data if you use it, so keep a backup.</p>
         ${app.persisted ? '' : '<button class="button" data-protect>Ask for protected storage</button>'}`)}
       ${fold('Install on your phone', '<ul class="plain"><li><b>Android:</b> open in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</li><li><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen. Add your gigs in the Home Screen app.</li></ul>')}
-      ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. Two buttons use the internet. While a Suggest genres lookup you started is running, band names are sent to musicbrainz.org. Find setlist opens a setlist.fm search with one band\'s name and the year.</p>${CREDIT}`)}</section>
+      ${fold(`About ${APP_NAME}`, `<p class="note">${APP_NAME} ${esc(VERSION)}. What you enter stays on this device unless you save or share it. ${canGetSongs ? 'Three' : 'Two'} buttons use the internet. While a Suggest genres lookup you started is running, band names are sent to musicbrainz.org. Find setlist opens a setlist.fm search with one band\'s name and the date.${canGetSongs ? ' Get songs sends one band\'s name and the date to the app\'s own small server, which asks setlist.fm and keeps nothing.' : ''}</p>${CREDIT}`)}</section>
     <section><h2>Erase</h2><button class="danger" data-erase>Erase everything in ${APP_NAME}</button></section>`;
 }
 
@@ -141,7 +142,7 @@ document.addEventListener('focusout', forms.formFocusOut);
 document.addEventListener('submit', e => { e.preventDefault(); forms.submitForm(); });
 
 const ACTIONS = {
-  ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS, ...SHARING_ACTIONS, ...PICTURE_ACTIONS,
+  ...LIST_ACTIONS, ...LOOKUP_ACTIONS, ...PHOTO_ACTIONS, ...RATING_ACTIONS, ...SHARING_ACTIONS, ...SETLIST_ACTIONS, ...PICTURE_ACTIONS,
   addNote: el => { location.hash = link('note', el.dataset.addNote); },
   clear: () => { ui.filters = V.noFilters(); redrawResults(); },
   sort: el => { const { sort } = el.dataset; setSort(...sort.split(':')); ui.limit = 100; redrawResults(); $(`[data-sort="${sort}"]`)?.focus({ preventScroll: true }); },

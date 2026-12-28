@@ -11,9 +11,10 @@ A concert diary for your phone. Add and edit the gigs you've been to, with or wi
 - [REQ-004](docs/specs/REQ-004-sharing.md): the spec for sharing with friends
 - [REQ-005](docs/specs/REQ-005-friends-area.md): the spec for the Friends area
 - [REQ-006](docs/specs/REQ-006-navigation.md): the spec for the menu, tabs and Settings
+- [REQ-007](docs/specs/REQ-007-setlist-songs.md): the spec for exact setlists and song search
 - [Decisions](docs/decisions/): why it is built the way it is
 
-Gigzilla is an installable web app for Android and iPhone. Your records stay on your own device, unless you share something. Two other buttons use the internet: **Suggest genres** sends band names to MusicBrainz, and **Find setlist** opens a setlist.fm search for one band. It is a separate app from [Gig Log](https://github.com/andy-ajn/gig-log), which browses a concert spreadsheet.
+Gigzilla is an installable web app for Android and iPhone. Your records stay on your own device, unless you share something. Two other buttons use the internet: **Suggest genres** sends band names to MusicBrainz, and **Find setlist** opens a setlist.fm search for one band and date. It is a separate app from [Gig Log](https://github.com/andy-ajn/gig-log), which browses a concert spreadsheet.
 
 ## What it does
 
@@ -23,7 +24,8 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Jot a note at the gig** in two taps from Home, on the day and until noon the next day.
 - **Rate** the gig and each band, up to five stars with halves.
 - **Keep photos, posters and ticket stubs** with a gig. The app keeps its own copy, at most 2,048 pixels on the longest side. The original in your gallery isn't touched. A photo taken from inside the app may not be saved in the gallery, so use the camera app for shots that matter.
-- **Record ticket prices and setlists.** Stats adds up what you spent each year. A setlist link opens in the browser and needs a signal.
+- **Record ticket prices and setlists.** Stats adds up what you spent each year. **Find setlist** opens setlist.fm at the right night. Copy the songs there, then tap **Add setlist** and **Paste**, and the app tidies them up.
+- **Search for a song** to see every time you've heard it, and who played it.
 - **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. It includes your photos, unless you choose Save without photos. Clearing the site's data in your browser deletes everything in the app, photos too.
 - **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.
 - **Give each band a genre**, by hand or with suggestions from [MusicBrainz](https://musicbrainz.org). You check suggestions 20 at a time, and nothing is saved until you accept.
@@ -60,6 +62,10 @@ Then open <http://localhost:8000/gigzilla/>.
 Every push to `main` is tested, built and published to GitHub Pages by [this workflow](.github/workflows/pages.yml). To switch it on, once: in the repo on GitHub, open Settings, then Pages, and under "Build and deployment" set Source to **GitHub Actions**.
 
 Anyone with the address can open the app. They get an empty diary of their own: gigs stay on the device they were typed on. To publish it somewhere else, use the `dist` folder, not `app`.
+
+## Get songs (switched off)
+
+The app can also fetch a setlist in one tap, but that part is switched off until setlist.fm agrees that the app may keep the songs. It needs a small server to hold a secret key. See [setlist-server](setlist-server/README.md).
 
 ## How it's built
 

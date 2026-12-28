@@ -1,7 +1,7 @@
 ---
 id: REQ-007
 title: Exact setlist lookup, and songs you have heard
-status: in-build
+status: verified
 created: 2026-12-28
 approved: 2026-12-29
 release:
@@ -194,3 +194,4 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 - 2026-12-28: Drafted from Andy's request.
 - 2026-12-29: Andy asked for a button to copy and paste the setlist once found. Added the Paste button, AC15 and AC16.
 - 2026-12-29: Andy asked to assume setlist.fm agrees and to build out the functionality. Taken as approval of this spec, with Get songs added (AC17 to AC23) and switched off until setlist.fm really has agreed.
+- 2026-12-29: Built and verified. See the [test report](../test-reports/REQ-007.md) and [decision 0008](../decisions/0008-setlist-server.md). AC14 is for Andy; AC23 waits for setlist.fm.

@@ -35,7 +35,10 @@ All notable changes to this app are listed here, newest first. The format follow
 - Compare histories: load a file from a friend to see the gigs you were both at, the bands you have both seen, and the gigs only they went to.
 - Share a picture of a gig or a year, made on the phone.
 - A Sharing page in the menu, for pasting a link, swapping files with a friend, and inviting someone to the app.
-- Find setlist opens a setlist.fm search for a band and year. Add link saves the link without opening the edit screen.
+- Find setlist opens a setlist.fm search for a band on the exact date of the gig.
+- Add setlist, on a gig's page, saves the songs and a link without opening the edit screen. Its Paste button takes songs copied from a setlist page and tidies them up.
+- Search finds songs. Each song has a page showing every time you heard it, and who played it.
+- Get songs, which fetches a setlist in one tap, is built but switched off until setlist.fm agrees to it.
 
 ### Changed
 
@@ -46,8 +49,8 @@ All notable changes to this app are listed here, newest first. The format follow
 - The stored data and backups move to a new version. Records and backups from earlier versions still open. Save a backup before updating: an updated phone can't go back.
 - A backup now includes your photos. Its name ends in .backup instead of .json.
 - The backup reminder also appears after 20 new photos. A backup made without photos doesn't clear that part.
-- Search also looks in gig notes and setlists.
-- Suggest genres sends band names to musicbrainz.org while a lookup you started is running. Find setlist opens setlist.fm with one band's name and the year. Nothing else goes anywhere unless you share it.
+- Search also looks in gig notes and setlists. Songs have their own section in the results.
+- Suggest genres sends band names to musicbrainz.org while a lookup you started is running. Find setlist opens setlist.fm with one band's name and the date. Nothing else goes anywhere unless you share it.
 - The backup reminder also appears after 10 bands have had their genre changed.
 - The Import and Cancel buttons stay in view on the import preview, instead of sitting below a long list.
 

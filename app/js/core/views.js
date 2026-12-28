@@ -3,6 +3,7 @@ import { keyOf, fmt, daysBetween, MONTHS, UNKNOWN_VENUE } from './names.js';
 import { rowsOf, shirtsOf, liveFriends, genreList } from './model.js';
 import { holds } from './values.js';
 import { onNow } from './photos.js';
+import { songList, songsOf, songMatches } from './songs.js';
 
 export function group(rows, fn) {
   const m = new Map();
@@ -96,7 +97,9 @@ export function search(rows, future, typed, state) {
     friends: friendCounts(state, rows).filter(has),
     genres: genreList(state).filter(g => inUse.has(g.id)).filter(has).map(g => ({ id: g.id, name: g.name, n: gigCount(rows.filter(r => r.genreId === g.id)) })),
     bands: names('bandId'), venues: names('venueId'), festivals: names('festivalId'), cities: names('cityId'),
-    other: rows.filter(r => holds(r.notes, q) || holds(r.gigNotes, q) || holds(r.setlist, q) || holds(fmt(r.date), q)),
+    songs: songList(rows).filter(s => songMatches(s, q)),
+    // A setlist counts here only for words that aren't in one of its songs, because those are listed under Songs.
+    other: rows.filter(r => holds(r.notes, q) || holds(r.gigNotes, q) || holds(fmt(r.date), q) || (holds(r.setlist, q) && !songsOf(r).some(s => songMatches(s, q)))),
     upcoming: future.filter(r => [r.band, r.venue, r.city, r.festival, r.notes, r.gigNotes, r.setlist, fmt(r.date)].some(v => holds(v, q)))
   };
 }

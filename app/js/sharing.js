@@ -1,4 +1,4 @@
-// Sharing: sending a gig, adding one that arrives, comparing with a friend, and quick setlist links.
+// Sharing: sending a gig, adding one that arrives, and comparing with a friend.
 // Nothing leaves the phone until Share, Copy or Save is tapped.
 import { app, change, notSaved, protectStorage } from './app.js';
 import { APP_NAME, FILE_NAME, PREFIX } from './config.js';
@@ -6,9 +6,9 @@ import * as M from './core/model.js';
 import { packGig, extrasFor, gigCode, linkFor, tooLongBecause, codeIn, readCode, formFrom, alreadyHere, maybeHere, EXTRAS, ShareProblem, LINK_DAMAGED } from './core/share.js';
 import { friendFile, readFriendFile, compare, CompareProblem } from './core/compare.js';
 import { fmt, todayIso, text } from './core/names.js';
-import { stars, fmtPrice, parseLink } from './core/values.js';
+import { stars, fmtPrice } from './core/values.js';
 import { pastRows } from './core/views.js';
-import { $, esc, num, plural, link, ask, tell, toast, tiles, fold, list, section } from './ui.js';
+import { $, esc, num, plural, link, tell, toast, tiles, fold, list, section } from './ui.js';
 import { settleNames, settleFriend } from './forms.js';
 import { handOver, download, saveBackup } from './files.js';
 
@@ -159,25 +159,6 @@ function comparePage() {
     ${c.onlyThem.length ? fold(`Only ${who} (${num(c.onlyThem.length)})`, `<ul class="plain">${c.onlyThem.map(g => `<li><b>${esc(g.place)}</b><small>${esc([fmt(g.date), g.city, bands(g.bands)].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>`) : ''}`;
 }
 
-// ---------- setlist links on a gig's page ----------
-const searchFor = r => `https://www.setlist.fm/search?${new URLSearchParams({ query: r.band, year: r.date.slice(0, 4) })}`;
-// Buttons for one band at a past gig. Once there is a link, it can be changed.
-export const setlistTools = r => parseLink(r.link) ? `<button type="button" class="link" data-setlist-link="${esc(r.setId)}" aria-label="Change the setlist link for ${esc(r.band)}">Change link</button>`
-  : r.date < todayIso() ? `<div class="setlist-tools"><a class="small" href="${esc(searchFor(r))}" target="_blank" rel="noopener noreferrer" aria-label="Find a setlist for ${esc(r.band)} on setlist.fm">Find setlist</a><button type="button" class="small" data-setlist-link="${esc(r.setId)}" aria-label="Add a setlist link for ${esc(r.band)}">Add link</button></div>` : '';
-async function editLink(id) {
-  const set = app.state.sets.get(id), band = app.state.bands.get(set?.bandId)?.name || ''; if (!set) return;
-  for (let typed = set.link || '', problem = ''; ;) {
-    const answer = ask(set.link ? 'Change the setlist link' : 'Add a setlist link', `<p>${esc(band)}</p><div class="field"><label for="setlist-link">Link</label><input id="setlist-link" type="url" autocomplete="off" placeholder="Such as on setlist.fm" value="${esc(typed)}">${problem ? `<p class="error" role="alert">${problem}</p>` : ''}</div>`,
-      [{ label: 'Save link', value: 'save', primary: true }, ...(set.link ? [{ label: 'Remove link', value: 'remove', danger: true }] : []), { label: 'Cancel', value: null }]);
-    const box = $('#setlist-link'); box.focus(); box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dialog .primary').click(); } });
-    const v = await answer; if (!v) return;
-    typed = box.value; const url = parseLink(typed);
-    if (v === 'save' && !url) { problem = 'Use a web link that starts with https:// or http://.'; continue; }
-    try { await change(tx => M.setValue(tx, 'sets', id, 'link', v === 'save' ? url : null)); } catch (e) { return notSaved(e, 'The link', saveBackup); }
-    redraw(); return toast(v === 'save' ? 'Link saved' : 'Link removed');
-  }
-}
-
 // ---------- events ----------
 async function shareOut(data) { try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') { console.error(e); if (await copy(data.url)) toast('Sharing didn\'t work, so the link was copied instead'); } } }
 // Called whenever the page changes: the ticks start empty every time.
@@ -201,6 +182,5 @@ export const SHARING_ACTIONS = {
     }
   },
   friendShare: () => made && handOver(made, true), friendSave: () => { if (made) { download(made); toast(`Saved ${made.name} to your downloads`); } },
-  invite: () => shareOut({ title: APP_NAME, text: `${APP_NAME}: a concert diary that works offline`, url: here() }), copyInvite: async () => { if (await copy(here())) toast('Address copied'); },
-  setlistLink: el => editLink(el.dataset.setlistLink)
+  invite: () => shareOut({ title: APP_NAME, text: `${APP_NAME}: a concert diary that works offline`, url: here() }), copyInvite: async () => { if (await copy(here())) toast('Address copied'); }
 };

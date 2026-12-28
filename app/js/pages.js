@@ -5,7 +5,9 @@ import { fmt, todayIso, until, isoDay, daysBetween, LONG_MONTHS, UNKNOWN_VENUE, 
 import { rowsOf, recentlyDeleted, genreList } from './core/model.js';
 import * as V from './core/views.js';
 import { canRate } from './core/model.js';
-import { setlistTools } from './sharing.js';
+import { setlistTools, setlistInside, songLines } from './setlists.js';
+import { songsIn, findSong } from './core/songs.js';
+import { onSetlistFm } from './core/setlistfm.js';
 import { pictureLink } from './picture.js';
 import { fmtPrice, fmtRating, stars, parseLink, fileSize } from './core/values.js';
 import { kindName } from './core/photos.js';
@@ -101,11 +103,20 @@ function directory(kind, title, sortable) {
 
 function search() {
   const found = V.search(filtered(), future(), ui.query, app.state), bar = filtering() ? filterBar() : '';
-  if (!found) return bar + '<p class="empty">Search bands, friends, genres, venues, places, festivals, notes, setlists or dates.</p>';
+  if (!found) return bar + '<p class="empty">Search bands, friends, genres, venues, places, festivals, songs, notes or dates.</p>';
   const hits = (title, kind, a) => section(title, a.length ? list(a.slice(0, 15).map(i => ({ href: link(kind, i.id), title: i.name, side: i.n }))) : '');
   const out = (found.upcoming.length ? section('Upcoming', gigList(found.upcoming, 1)) : '') + hits('Friends', 'friend', found.friends) + hits('Genres', 'genre', found.genres) + hits('Bands', 'band', found.bands) + hits('Venues', 'venue', found.venues) +
-    hits('Festivals', 'festival', found.festivals) + hits('Places', 'city', found.cities) + section('Dates and notes', found.other.length ? gigList(found.other) : '');
+    hits('Festivals', 'festival', found.festivals) + hits('Places', 'city', found.cities) +
+    section('Songs', found.songs.length ? list(found.songs.slice(0, ui.limit).map(s => ({ href: link('song', s.key), title: s.name, side: s.n, sub: `${s.bands.join(', ')} · Last heard ${fmt(s.rows.at(-1).date)}` }))) + more(found.songs.length - ui.limit) + (found.songs.some(s => s.rows.some(r => onSetlistFm(r.link))) ? '<p class="note">Some of these setlists are from <a href="https://www.setlist.fm" target="_blank" rel="noopener noreferrer">setlist.fm</a>.</p>' : '') : '', 'Number of times heard') + section('Dates and notes', found.other.length ? gigList(found.other) : '');
   return bar + (out || '<p class="empty">Nothing matches.</p>');
+}
+
+// Every time one song was heard. setlist.fm asks for a link to each of its setlists wherever the songs appear.
+function songPage(key) {
+  const song = findSong(past(), key);
+  if (!song) return '<p class="empty">Not found. The setlist may have been changed or deleted.</p>';
+  return `<h1>${esc(song.name)}</h1><p class="note">Heard ${plural(song.n, 'time')} · ${esc(song.bands.join(', '))}</p>
+    ${section('Every time', `<ul class="list bands">${[...song.rows].reverse().map(r => `<li><a href="${link('gig', r.gigId)}"><span><b>${esc(r.band)}</b><small>${esc([fmt(r.date), V.placeOf(r), r.city].filter(Boolean).join(' · '))}</small></span></a>${onSetlistFm(r.link) ? `<p class="source"><a class="out" href="${esc(parseLink(r.link))}" target="_blank" rel="noopener noreferrer" aria-label="Setlist for ${esc(r.band)}, ${fmt(r.date)}, on setlist.fm">Setlist on setlist.fm</a></p>` : ''}</li>`).join('')}</ul>`)}`;
 }
 
 function detail(kind, id) {
@@ -152,9 +163,9 @@ function tshirts() {
 
 // The bands at a gig, each with its stars and, folded underneath, its setlist.
 const bandList = items => `<ul class="list bands">${items.map(({ x, sub, rate }) => {
-  const url = parseLink(x.link), songs = x.setlist.split('\n').filter(s => s.trim()).length;
+  const url = parseLink(x.link), songs = songsIn(x.setlist).length;
   return `<li><a href="${link('band', x.bandId)}"><span><b>${esc(x.band)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></a>${rate ? rater('sets', x.setId, x.rating, x.band) : ''}
-    ${x.setlist || url ? `<details><summary>Setlist${songs ? ` (${plural(songs, 'line')})` : ''}</summary>${x.setlist ? `<p class="prose">${esc(x.setlist)}</p>` : ''}${url ? `<p><a class="out" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open the setlist on ${esc(new URL(url).hostname.replace(/^www\./, ''))}</a></p>${setlistTools(x)}` : ''}</details>` : ''}${url ? '' : setlistTools(x)}</li>`;
+    ${x.setlist || url ? `<details><summary>Setlist${songs ? ` (${plural(songs, 'song')})` : ''}</summary>${x.setlist ? songLines(x) : ''}${url ? `<p><a class="out" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open the setlist on ${esc(new URL(url).hostname.replace(/^www\./, ''))}</a></p>` : ''}${setlistInside(x)}</details>` : ''}${setlistTools(x)}</li>`;
 }).join('')}</ul>`;
 function gigPage(id) {
   const rows = rowsOf(app.state).filter(r => r.gigId === id).sort((a, b) => b.headliner - a.headliner || a.band.localeCompare(b.band));
@@ -269,7 +280,7 @@ function reportPage(id) {
 }
 
 export const PAGES = {
-  home, search, upcoming, calendar, tshirts, check, deleted, stats: statsPage, gig: gigPage, imports: reportsPage, report: reportPage,
+  home, search, upcoming, calendar, tshirts, check, deleted, stats: statsPage, gig: gigPage, song: songPage, imports: reportsPage, report: reportPage,
   gigs: () => `<h1>Gigs</h1>${filterBar()}${gigList(filtered())}`,
   bands: () => directory('band', 'Bands', 'bands'), venues: () => directory('venue', 'Venues'), festivals: () => directory('festival', 'Festivals'), cities: () => directory('city', 'Places'),
   ...Object.fromEntries(['band', 'venue', 'city', 'festival', 'year'].map(k => [k, id => detail(k, id)]))
