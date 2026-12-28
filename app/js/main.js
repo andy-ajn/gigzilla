@@ -76,7 +76,7 @@ function render() {
   $('#searchbar').innerHTML = SEARCHABLE[page] ? `<input type="search" id="q" placeholder="${SEARCHABLE[page]}" aria-label="${SEARCHABLE[page]}" value="${esc(ui.query)}" autocomplete="off">` : '';
   $('#view').innerHTML = (form && forms.openForm(page, a, b)) || (page === 'import' ? files.importPage() : page === 'settings' ? settingsPage() : (SHOW[page] || SHOW.home)(a, b));
   banners(form || ['import', 'shared'].includes(page));
-  $('#add').hidden = form || ['import', 'addto', 'review', 'photo', 'share', 'shared', 'picture', 'sharing'].includes(page);        // it would cover their buttons
+  $('#add').hidden = form || ['import', 'addto', 'review', 'photo', 'share', 'shared', 'picture', 'sharing', 'addfrom'].includes(page);        // it would cover their buttons
   $('#back').hidden = MAIN.includes(page || 'home');
   document.querySelectorAll('a[data-page]').forEach(x => { const on = x.dataset.page === (page || 'home'); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (page === 'note' || page === 'notes') { const t = $('#f-text'); t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); }

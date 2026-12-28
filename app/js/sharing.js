@@ -11,6 +11,7 @@ import { pastRows } from './core/views.js';
 import { $, esc, num, plural, link, ask, tell, toast, tiles, fold, list, section } from './ui.js';
 import { settleNames, settleFriend } from './forms.js';
 import { handOver, download, saveBackup } from './files.js';
+import { ADD_FROM_PAGES, ADD_FROM_ACTIONS, addFromInput, startAdding, canAdd, toAdd } from './friendgigs.js';
 
 const redraw = () => dispatchEvent(new Event('gigs:redraw'));
 const here = () => location.href.split('#')[0];
@@ -19,7 +20,7 @@ const nameKey = `${PREFIX}-my-name`, waitingKey = `${PREFIX}-shared-gig`;
 let nameHere = '';                      // only used if the browser won't keep it
 const myName = () => { try { return localStorage.getItem(nameKey) || ''; } catch { return nameHere; } };
 function setMyName(v) { nameHere = v; try { if (text(v)) localStorage.setItem(nameKey, v); else localStorage.removeItem(nameKey); } catch { /* lasts until the app closes */ } }
-const nameField = () => `<div class="field"><label for="my-name">Your name (optional)</label><input id="my-name" data-my-name maxlength="60" autocomplete="off" value="${esc(myName())}"></div>`;
+const nameField = (label = 'Your name (optional)') => `<div class="field"><label for="my-name">${label}</label><input id="my-name" data-my-name maxlength="60" autocomplete="off" value="${esc(myName())}"></div>`;
 
 async function copy(value) {
   try { await navigator.clipboard.writeText(value); return true; } catch {
@@ -125,14 +126,17 @@ function sharingPage() {
   return `<h1>Sharing</h1>
     <section><h2>Send a gig</h2><p class="note">Open the gig and tap Share this gig. Your friend can add it without typing it in.</p></section>
     <section><h2>Paste a link</h2><p class="note">If a friend sent you a gig, copy the link and paste it here.</p><div class="field"><label for="pasted">Link from a friend</label><input id="pasted" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="error" id="pasted-error" role="alert" hidden></p></div><button type="button" class="button" data-open-pasted>Open the gig</button></section>
-    <section><h2>Compare histories</h2><p class="note">Swap files with a friend to see which gigs you were both at. The file has the date, place, city and bands of your past gigs. It has no notes, ratings, prices, friends or photos. It isn't a backup.</p>
+    <section><h2>Compare histories</h2><p class="note">Swap files with a friend to see which gigs you were both at, and to add gigs from their file to yours.</p>
       <label class="button" tabindex="0">Load a friend's file<input type="file" data-friend-file hidden></label>
-      ${n ? `${nameField()}<h3>Make a file for a friend</h3><div class="pair">${navigator.canShare ? '<button type="button" class="button" data-friend-share disabled>Share file</button>' : ''}<button type="button" class="button" data-friend-save disabled>Save file</button></div>` : '<p class="note">Add a past gig before making a file for a friend.</p>'}</section>
+      ${n ? `<h3>Make a file for a friend</h3><p class="note">The file has all your past gigs, with the <b>ticket price</b> and <b>everyone who came</b>. Your name is added to every gig. Anyone you send it to can read it. It has no notes, ratings, photos or typed setlists, and it isn't a backup.</p>${nameField('Your name')}<p class="note" id="name-needed" hidden></p><div class="pair">${navigator.canShare ? '<button type="button" class="button" data-friend-share disabled>Share file</button>' : ''}<button type="button" class="button" data-friend-save disabled>Save file</button></div>` : '<p class="note">Add a past gig before making a file for a friend.</p>'}</section>
     ${year ? `<section><h2>Share a picture</h2><p class="note">A picture of a gig is on that gig's page, and a picture of a year is on that year's page.</p><a class="button" href="${link('picture', 'year', year)}">Picture of my ${year}</a></section>` : ''}
     <section><h2>Invite a friend</h2><p class="note">They get their own empty copy of ${APP_NAME}, with none of your gigs. How to install it is under Settings, then Install on your phone.</p>${navigator.share ? '<button type="button" class="button" data-invite>Share the app</button>' : ''}<button type="button" class="button" data-copy-invite>Copy the address</button></section>`;
 }
 async function prepareFile() {
   const name = myName(), today = todayIso(), plain = text(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const problem = !text(name) ? 'Type your name to make the file.' : M.friendProblem(name), needed = $('#name-needed');
+  if (needed) { needed.hidden = !problem; needed.textContent = problem; }
+  if (problem) return;
   const contents = await friendFile(app.state, { from: name, today, about: `A list of gigs from ${APP_NAME}. To use it, open ${APP_NAME}, choose Sharing, then Load a friend's file.` });
   if (name !== myName()) return;
   const file = new File([contents], `${[FILE_NAME, 'gigs', plain, today].filter(Boolean).join('-')}.txt`, { type: 'text/plain' });
@@ -143,7 +147,7 @@ async function prepareFile() {
 // ---------- comparing ----------
 let compared = null;                    // the friend's file, until another is loaded or the app closes
 export async function openFriendFile(file) {
-  try { compared = await readFriendFile(file); } catch (e) {
+  try { compared = await readFriendFile(file); startAdding(compared, myName()); } catch (e) {
     if (!(e instanceof CompareProblem)) console.error(e);
     return tell('That file can\'t be used', `<p>${esc(e instanceof CompareProblem ? e.message : 'The phone couldn\'t open this file. If it is stored online, download it to the phone first.')}</p><p>Your records are unchanged.</p>`);
   }
@@ -153,7 +157,8 @@ function comparePage() {
   if (!compared) return '<h1>Compare histories</h1><p class="empty">Load your friend\'s file to compare.</p><a class="button" href="#/sharing">Go to Sharing</a>';
   const c = compare(app.state, compared, todayIso()), who = c.from || 'your friend', Who = c.from || 'Your friend', bands = l => l.length > 4 ? `${l.slice(0, 3).join(', ')} and ${l.length - 3} more` : l.join(', ');
   return `<h1>You and ${esc(who)}</h1>${tiles([[c.both.length, c.both.length === 1 ? 'gig together' : 'gigs together'], [c.bands.length, c.bands.length === 1 ? 'band you both saw' : 'bands you both saw'], [c.onlyThem.length, `only ${who}`]])}
-    <p class="note">${plural(c.onlyMe, 'past gig')} only you were at. Your records haven't changed, and this file isn't kept.</p>
+    <p class="note">${plural(c.onlyMe, 'past gig')} only you were at. This file isn't kept.</p>
+    ${!canAdd(compared) ? compared.gigs.length ? `<p class="note">This file was made by an earlier version of the app, so its gigs can be compared but not added. To add them, ask ${esc(who)} to update the app and make the file again.</p>` : '' : toAdd() ? '<a class="button primary" href="#/addfrom">Add gigs from this file</a>' : '<p class="note">You already have everything in this file.</p>'}
     <section><h2>Both there (${num(c.both.length)})</h2>${c.both.length ? list(c.both.map(g => ({ href: link('gig', g.id), title: g.place, sub: `${fmt(g.date)} · ${bands(g.bands)}` }))) : '<p class="empty">No gigs in common yet.</p>'}</section>
     ${c.bands.length ? fold(`Bands you have both seen (${num(c.bands.length)})`, list(c.bands.map(b => ({ href: link('band', b.id), title: b.name, sub: `You ${num(b.n)} · ${Who} ${num(b.theirs)}` })))) : ''}
     ${c.onlyThem.length ? fold(`Only ${who} (${num(c.onlyThem.length)})`, `<ul class="plain">${c.onlyThem.map(g => `<li><b>${esc(g.place)}</b><small>${esc([fmt(g.date), g.city, bands(g.bands)].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>`) : ''}`;
@@ -186,9 +191,11 @@ export function sharingInput(t) {
   if (t.dataset.extra && sending) { sending.extras = EXTRAS.map(([k]) => k).filter(k => k === t.dataset.extra ? t.checked : sending.extras.includes(k)); prepareLink(); }
   if ('myName' in t.dataset) { setMyName(t.value); if (sending) prepareLink(); else { made = null; document.querySelectorAll('[data-friend-share],[data-friend-save]').forEach(b => { b.disabled = true; }); prepareFile(); } }
   if (t.id === 'pasted') $('#pasted-error').hidden = true;
+  addFromInput(t);
 }
-export const SHARING_PAGES = { share: sharePage, shared: sharedPage, sharing: sharingPage, compare: comparePage };
+export const SHARING_PAGES = { share: sharePage, shared: sharedPage, sharing: sharingPage, compare: comparePage, ...ADD_FROM_PAGES };
 export const SHARING_ACTIONS = {
+  ...ADD_FROM_ACTIONS,
   shareLink: () => sending?.link && shareOut({ title: sending.title, text: sending.title, url: sending.link }),
   copyLink: async () => { if (sending?.link && await copy(sending.link)) toast('Link copied'); },
   copyShared: async () => { if (incoming?.code && await copy(linkFor(here(), incoming.code))) toast('Copied. Now open the app from your Home Screen'); },

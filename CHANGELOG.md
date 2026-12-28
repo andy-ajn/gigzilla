@@ -33,6 +33,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - Sort Bands and Friends by most gigs or A to Z. Each page remembers your choice.
 - Share a gig as a link. A friend sees it first, then adds it without typing it in, and only once. Ratings, notes, price, who came and typed setlists are left out unless you tick them.
 - Compare histories: load a file from a friend to see the gigs you were both at, the bands you have both seen, and the gigs only they went to.
+- A file for a friend now has the ticket price and everyone who came, with your name on every gig. A friend can add the gigs in it to their own diary, choosing which. Gigs they already have only get what's missing.
 - Share a picture of a gig or a year, made on the phone.
 - A Sharing page in the menu, for pasting a link, swapping files with a friend, and inviting someone to the app.
 - Find setlist opens a setlist.fm search for a band and year. Add link saves the link without opening the edit screen.

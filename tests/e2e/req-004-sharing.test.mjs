@@ -88,7 +88,7 @@ test('ac8_safariOffersACopyForTheApp', async t => {
 });
 test('ac9_ac10_ac11_compare', async t => {
   const { p, second, errors } = await begin(t); await go(p, '#/sharing'); await p.locator('#my-name').fill('Andy'); await p.locator('[data-friend-share]:not([disabled])').click(); await p.waitForFunction(() => window.given.length); const [f] = await p.evaluate(() => window.given.pop().files);
-  assert.match(f.name, /^gigzilla-gigs-andy-2026-12-23\.txt$/); assert.doesNotMatch(JSON.stringify(JSON.parse(f.text).data), /Rained|150|89|Alex|Sam|2027|setlist/i); assert.equal(JSON.parse(f.text).data.gigs.length, 5);
+  assert.match(f.name, /^gigzilla-gigs-andy-2026-12-23\.txt$/); assert.doesNotMatch(JSON.stringify(JSON.parse(f.text).data), /Rained|2027|setlist/i); assert.ok(JSON.parse(f.text).data.gigs.every(g => g.w.includes('Andy'))); assert.equal(JSON.parse(f.text).data.gigs.length, 5);
   const a = await second(), q = await a.open(); for (const g of [{ date: '2019-03-14', venue: 'corner arcade', bands: ['Nobody'] }, { date: '2020-01-18', venue: 'Saltbush Festival', bands: ['Nobody'] }, { date: '2022-07-02', venue: 'City Hall', bands: ['Night Ferry'] }, { date: '2020-01-19', venue: 'Elsewhere', bands: ['Other'] }, { date: '2018-01-01', venue: 'Town Hall', bands: ['Other'] }]) await S.addGig(q, g);
   await go(q, '#/sharing'); await q.locator('#my-name').fill('Sam'); await q.locator('[data-friend-save]:not([disabled])').waitFor(); const file = S.temp('sam.txt', fs.readFileSync(await S.saved(q, () => button(q, 'Save file').click())));
   const all = () => p.evaluate(async () => { const db = await new Promise(ok => { const r = indexedDB.open('gig-diary'); r.onsuccess = () => ok(r.result); }), out = {}; for (const s of db.objectStoreNames) out[s] = await new Promise(ok => { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }); db.close(); return JSON.stringify(out); }), before = await all();
@@ -119,5 +119,22 @@ test('ac16_ac17_emptyStartAndBackups', async t => {
 });
 test('the new pages fit a narrow phone', async t => {
   const { p } = await begin(t); await p.setViewportSize({ width: 320, height: 700 }); await S.openGig(p, PICK.jan18); const id = await p.evaluate(() => location.hash.split('/')[2]);
-  for (const h of [`#/gig/${id}`, `#/share/${id}`, '#/sharing', '#/compare', '#/shared', `#/picture/gig/${id}`, '#/picture/year/2020']) { await go(p, h); await p.waitForTimeout(150); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 320), h); }
+  for (const h of [`#/gig/${id}`, `#/share/${id}`, '#/sharing', '#/compare', '#/shared', `#/picture/gig/${id}`, '#/picture/year/2020', '#/addfrom']) { await go(p, h); await p.waitForTimeout(150); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 320), h); }
+});
+const makeFile = async (p, name) => { await go(p, '#/sharing'); await p.locator('#my-name').fill(name); await p.locator('[data-friend-save]:not([disabled])').waitFor(); return S.temp(`${name}.txt`, fs.readFileSync(await S.saved(p, () => button(p, 'Save file').click()))); };
+const loadFile = async (q, file, who) => { await go(q, '#/sharing'); await q.locator('[data-friend-file]').setInputFiles(file); await q.getByRole('heading', { name: `You and ${who}` }).waitFor(); };
+const gigsOf = async q => { const r = await B.records(q), names = new Map(r.friends.map(x => [x.id, x.name])); return r.gigs.filter(g => !g.deletedAt).sort((a, b) => a.date.localeCompare(b.date)).map(g => [g.date, g.price ?? null, (g.friendIds || []).map(i => names.get(i)).sort().join()]); };
+test('ac21_to_ac26_addGigsFromAFriendsFile', async t => {
+  const { p, second, errors } = await begin(t); await go(p, '#/sharing'); await p.locator('#name-needed', { hasText: 'Type your name' }).waitFor(); assert.ok(await button(p, 'Save file').isDisabled()); await p.locator('#my-name').fill('An, dy'); await p.locator('#name-needed', { hasText: 'commas' }).waitFor(); assert.ok(await button(p, 'Save file').isDisabled());
+  const file = await makeFile(p, 'Andy'), sent = (await gigsOf(p)).filter(g => g[0] < '2026-12-23'); assert.equal(sent.length, 5);
+  const a = await second(), q = await a.open(); await S.addGig(q, { date: '2020-01-18', venue: 'Saltbush Festival', bands: ['Night Ferry'] });
+  await loadFile(q, file, 'Andy'); await q.getByRole('link', { name: 'Add gigs from this file' }).click(); await button(q, 'Add 4 gigs and update 1').click(); await q.locator('#which-me-error').waitFor(); assert.equal((await live(q)).length, 1, 'nothing yet');
+  await q.locator('#which-me').selectOption('Sam'); assert.doesNotMatch(await q.locator('section').allInnerTexts().then(l => l.join()), /Sam/); await q.locator('[data-from-friend]').first().uncheck(); await button(q, 'Add 3 gigs and update 1').click(); await q.getByText('Added 3 gigs and updated 1 gig').waitFor();
+  const want = sent.map(([d, price, who]) => [d, price, [...who.split(',').filter(n => n && n !== 'Sam'), 'Andy'].sort().join()]), got = await gigsOf(q); assert.equal(got.length, 4); for (const g of got) assert.deepEqual(g, want.find(w => w[0] === g[0] && w[1] === g[1] && w[2] === g[2]), g[0]);
+  // Loaded again, only the one left out is offered. My name is known now, so it is already chosen.
+  await go(q, '#/sharing'); await q.locator('#my-name').fill('Sam'); await loadFile(q, file, 'Andy'); await q.getByRole('link', { name: 'Add gigs from this file' }).click(); assert.equal(await q.locator('#which-me').inputValue(), 'Sam'); await button(q, 'Add 1 gig').click(); await q.getByText('You already have everything in this file.').waitFor(); assert.equal((await live(q)).length, 5); assert.deepEqual(errors, []);
+});
+test('ac27_olderFriendFilesStillCompare', async t => {
+  const { p } = await begin(t), data = { from: 'Robin', gigs: [{ date: '2020-01-18', place: 'Saltbush Festival', city: 'Geelong', bands: ['Night Ferry'] }] }, { checkCode } = await import('../../app/js/core/backup.js');
+  await loadFile(p, S.temp('old.txt', JSON.stringify({ about: '', format: 'gig-diary-friend-file', version: 1, check: await checkCode(JSON.stringify(data)), data })), 'Robin'); assert.match(await viewText(p), /Both there \(1\)/); await p.getByText('made by an earlier version').waitFor(); assert.equal(await p.getByRole('link', { name: 'Add gigs from this file' }).count(), 0);
 });

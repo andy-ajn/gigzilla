@@ -20,7 +20,8 @@ export const EXTRAS = [['ratings', 'My ratings'], ['notes', 'My notes'], ['price
 // i: a hidden code for this gig. d: date. f or v: festival or venue. c: city. t: type. x: who it is from. b: bands.
 // On a band, n: name. s: stage. h: headliner. o: from overseas. l: setlist link. c and t: only if different from the gig's.
 // Extras: r: rating, m: notes, p: price in cents, w: who came. On a band, r: rating, m: notes, q: typed setlist.
-export function packGig(state, gigId, { extras = [], from = '' } = {}) {
+// sets: this gig's own, if they have already been found.
+export function packGig(state, gigId, { extras = [], from = '', sets = state.sets.values() } = {}) {
   const gig = state.gigs.get(gigId);
   if (!gig || gig.deletedAt) return null;
   const has = x => extras.includes(x), name = (store, id) => state[store].get(id)?.name || '', add = (o, k, v) => { if (v != null && v !== '' && v !== false) o[k] = v === true ? 1 : v; };
@@ -31,7 +32,7 @@ export function packGig(state, gigId, { extras = [], from = '' } = {}) {
   if (has('notes')) add(g, 'm', gig.notes);
   if (has('price')) add(g, 'p', gig.price);
   if (has('friends')) { const w = friendsOf(state, gig).map(f => f.name); if (w.length) g.w = w; }
-  g.b = [...state.sets.values()].filter(s => s.gigId === gigId && !s.deletedAt).sort((a, b) => a.seq - b.seq).map(s => {
+  g.b = [...sets].filter(s => s.gigId === gigId && !s.deletedAt).sort((a, b) => a.seq - b.seq).map(s => {
     const b = { n: name('bands', s.bandId) }, stage = gig.festivalId ? name('venues', venueIdOf(gig, s)) : '', bandCity = name('cities', cityIdOf(gig, s)), type = typeOf(gig, s);
     if (stage !== UNKNOWN_VENUE) add(b, 's', stage);
     add(b, 'h', !!s.headliner); add(b, 'o', !!s.intl); add(b, 'l', s.link);
@@ -101,7 +102,8 @@ export async function readCode(code) {
     return tidy(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await squeeze(toBytes(data), new DecompressionStream('deflate-raw')))));
   } catch { throw new ShareProblem(LINK_DAMAGED); }
 }
-function tidy(g) {
+// Checks one gig from a link or a friend's file. Throws if anything about it is wrong.
+export function tidy(g) {
   const bad = () => { throw new ShareProblem(LINK_DAMAGED); };
   const name = v => { if (v == null) return ''; if (typeof v !== 'string' || v.length > MAX_NAME) bad(); return text(prose(v)); };
   const long = v => { if (v == null) return ''; if (typeof v !== 'string' || tooLong(v)) bad(); return prose(v); };
@@ -110,7 +112,7 @@ function tidy(g) {
   const out = { id: name(g.i), date: g.d, festival: name(g.f), venue: name(g.v), city: name(g.c), type: name(g.t), from: name(g.x).replace(/,/g, ''), rating: rating(g.r), notes: long(g.m), price: null, friends: [], badLinks: 0 };
   if (!!out.festival === !!out.venue) bad();
   if (g.p != null) { if (!Number.isInteger(g.p) || g.p < 0 || g.p > 1e9) bad(); out.price = g.p; }
-  if (g.w != null) { if (!Array.isArray(g.w) || g.w.length > MAX_BANDS) bad(); out.friends = g.w.map(name).filter(Boolean); }
+  if (g.w != null) { if (!Array.isArray(g.w) || g.w.length > MAX_BANDS) bad(); out.friends = g.w.map(n => name(n).replace(/,/g, '')).filter(Boolean); }
   out.bands = g.b.map(b => {
     if (!b || typeof b !== 'object' || !name(b.n)) bad();
     const link = b.l == null ? '' : parseLink(b.l) || '';
