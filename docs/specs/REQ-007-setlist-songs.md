@@ -31,8 +31,14 @@ Find setlist opens on the right night. The songs can be pasted in from there in 
 ### Add the songs
 
 - The gig's page has **Add setlist** beside Find setlist, in place of Add link. It opens one box with two parts: **Songs**, one on each line, and **Link**. Either can be left empty. Once something is saved, the button is **Change setlist**.
-- On the setlist.fm page, select the song list, copy it, and paste it under Songs. **Tidy up** then cleans it, and you can check and fix the result before saving. Nothing is changed without that tap, so a setlist you type yourself stays as typed.
-- Tidy up:
+- **Paste button.** **[Andy]** On the setlist.fm page, press and hold to select the songs, and tap Copy. Back in Gigzilla, tap **Add setlist**, then **Paste**. The songs go in already tidied, for you to check and fix. Nothing is saved until you tap **Save**.
+  - Gigzilla can't put a copy button on setlist.fm's own page, because that is another website. Copying there uses the phone's own Copy.
+  - The first time, Chrome asks whether Gigzilla may read what you copied. An iPhone shows its own small Paste bubble each time. If the phone says no, the box says to press and hold in Songs and paste there instead.
+  - What you copied is read only when you tap Paste, and never leaves the phone.
+  - If you copied a web link, it goes into Link instead of Songs.
+  - If Songs already has something in it, Paste replaces it and offers **Undo**.
+- **Tidy up** does the same cleaning for songs pasted by hand. A setlist you type yourself stays as typed unless you tap it.
+- Tidying:
   - removes numbering, blank lines and the page's own words, such as "Play Video";
   - puts a cover note on the song's own line, as in "Paper Moon (Night Ferry cover)", and removes other notes in brackets that are on a line of their own;
   - leaves out music played from tape, such as an intro, because the band didn't play it;
@@ -93,7 +99,7 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 **Add**
 
 - **AC2** (auto): Given a band with no setlist, when I paste three songs and a link under Add setlist and save, then both show under that band only, and are still there after a restart, on the edit screen too.
-- **AC3** (auto): Given pasted text with numbering, blank lines, "Play Video" lines, a cover note on its own line, a tape intro and "Encore:", when I tap Tidy up, then the box holds only the songs in order, with the cover note on its song's line, the heading kept, and the tape intro gone. Nothing is saved until I tap Save. Cancel changes nothing.
+- **AC3** (auto): Given pasted text with numbering, blank lines, "Play Video" lines, a cover note on its own line, a tape intro and "Encore:", when I tap Tidy up, then the box holds only the songs in order, with the cover note on its song's line, the heading kept, and the tape intro gone. Nothing is saved until I tap Save. Cancel changes nothing. The Paste button gives the same result from the same text in one tap.
 - **AC4** (auto): Given a whole setlist page is pasted, when I tap Tidy up, then only the song list is left. Given text with no recognisable song list, the text is left as it was and a message says so.
 - **AC5** (auto): Given a setlist typed by hand, when I save without tapping Tidy up, then it is kept exactly as typed.
 - **AC6** (auto): A `javascript:` link, or a setlist over 10,000 characters, is refused with a reason, and what I typed is still in the box.
@@ -113,7 +119,12 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 
 **On the phone**
 
-- **AC14** (manual): On the Galaxy S24+, find a real setlist, copy the songs in Chrome, paste them, and tap Tidy up. The songs come out clean.
+- **AC14** (manual): On the Galaxy S24+, find a real setlist, copy the songs in Chrome, and use Add setlist, then Paste. The songs come out clean.
+
+**The Paste button**
+
+- **AC15** (auto): Given a copied web link, when I tap Paste, then it goes into Link and Songs is unchanged. Given Songs already has text, when I paste songs, then they replace it, and Undo puts it back.
+- **AC16** (auto): Given the phone refuses to share what was copied, or nothing was copied, when I tap Paste, then a message says what to do and nothing I typed is lost. What was copied is never read before the tap.
 
 ## Changes to earlier specs
 
@@ -154,3 +165,4 @@ Today is **28 December 2026**. **Sample D** is made-up data with three past gigs
 ## History
 
 - 2026-12-28: Drafted from Andy's request.
+- 2026-12-29: Andy asked for a button to copy and paste the setlist once found. Added the Paste button, AC15 and AC16.
