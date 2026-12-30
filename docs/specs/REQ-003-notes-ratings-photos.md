@@ -60,6 +60,10 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
 - One amount for each gig, in Australian dollars: what you paid for your own ticket. **[Andy]** It is entered on the add and edit gig screens. Zero means free, and blank means not recorded.
 - For a multi-day festival ticket, put the whole price on one day.
 - Stats shows the total spent and the amount for each year, with how many gigs have a price. Past gigs only.
+- **[Andy, 30 December]** Each year also shows how many bands those tickets paid for, and the price per band: the year's spending divided by its bands. The details below are proposals.
+  - Only gigs with a price count. A band seen more than once in a year counts once, as it does elsewhere in Stats. A free gig adds its bands but no money.
+  - When a festival's price is on one day, the bands from its other days count too: days with no price, at the same festival in the same city, less than a week away.
+  - A filter chooses which gigs count, but each price is still shared between every band on the bill.
 
 ### Setlists
 
@@ -129,7 +133,7 @@ It also has the gig note "Rained all day" and 3 photos on 18 January 2020, one o
 
 **Price and setlists**
 
-- **AC14** (auto): Given Sample C, then Stats shows $239.90 spent across 3 gigs with a price: $89.90 in 2019 and $150.00 in 2020. The upcoming gig isn't counted. On the edit screen, "$45", "45" and "45.00" all save as $45.00. "-5" and "lots" are refused with a reason.
+- **AC14** (auto): Given Sample C, then Stats shows $239.90 spent across 3 gigs with a price: $89.90 in 2019 and $150.00 in 2020. The upcoming gig isn't counted. The price per band is $44.95 in 2019, for 2 bands, and $37.50 in 2020, for 4. On the edit screen, "$45", "45" and "45.00" all save as $45.00. "-5" and "lots" are refused with a reason.
 - **AC15** (auto): Given a gig with two bands, when I add a five-line setlist and a link to one of them, then both show under that band only, with the lines in order. A link starting `javascript:` is refused.
 
 **Backup and spreadsheet**
@@ -207,3 +211,4 @@ None are open. Andy answered all four on 26 December 2026:
 - 2026-12-26: Approved by Andy.
 - 2026-12-26: Built. Small choices made while building are in decision 0006.
 - 2026-12-26: Verified. See the [test report](../test-reports/REQ-003.md). AC24 to AC26 are for Andy to check on the phone.
+- 2026-12-30: Andy asked for the number of bands and the price per band for each year in Stats. Changed Ticket price and AC14.
