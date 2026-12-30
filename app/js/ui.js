@@ -40,9 +40,10 @@ export function bars(items) {
     <span class="label">${esc(i.name)}</span><span class="n">${num(i.n)}</span>
     <span class="track"><span style="width:${100 * i.n / max}%"></span></span>${i.href ? '</a>' : '</div>'}</li>`).join('')}</ul>`;
 }
+// marks is HTML: icons to show before the number at the side.
 export const list = items => items.length ? `<ul class="list">${items.map(i => `<li><a href="${i.href}">
   <span><b>${esc(i.title)}</b>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span>
-  ${i.side != null ? `<span class="n">${esc(i.side)}</span>` : ''}</a></li>`).join('')}</ul>` : '<p class="empty">Nothing matches.</p>';
+  ${i.marks ? `<span class="marks">${i.marks}<span class="n">${esc(i.side)}</span></span>` : i.side != null ? `<span class="n">${esc(i.side)}</span>` : ''}</a></li>`).join('')}</ul>` : '<p class="empty">Nothing matches.</p>';
 // Choices for one genre: metal, then the rest. genres is already in order.
 export function genreOptions(genres, selected, blank) {
   const opts = l => l.map(g => `<option value="${esc(g.id)}" ${g.id === selected ? 'selected' : ''}>${esc(g.name)}</option>`).join(''), group = (label, l) => l.length ? `<optgroup label="${label}">${opts(l)}</optgroup>` : '';

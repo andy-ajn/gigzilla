@@ -8,7 +8,7 @@ import { backupStatus, snoozed } from './core/reminder.js';
 import * as V from './core/views.js';
 import { $, esc, plural, ask, toast, closeDialog, fold, link } from './ui.js';
 import { toggleMenu, menuKey, leaveMenu, watchMenu } from './menu.js';
-import { PAGES, SEARCHABLE, ui, setSort } from './pages.js';
+import { PAGES, SEARCHABLE, ui, setSort, gigIcons, setGigIcons } from './pages.js';
 import { PHOTO_PAGES, PHOTO_ACTIONS, addPhotos, showPictures, photoKey } from './photos.js';
 import { RATING_ACTIONS } from './rating.js';
 import { backupSize } from './core/backup.js';
@@ -47,7 +47,8 @@ function settingsPage() {
   const s = app.state, b = s.meta.lastBackup, has = V.gigCount(M.rowsOf(s)) > 0, st = backupStatus(s.meta, todayIso());
   const item = (href, title, sub) => `<li><a href="${href}"><span><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="n">›</span></a></li>`;
   return `<h1>Settings</h1>
-    <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div></section>
+    <section><h2>Appearance</h2><div class="toggle" role="group" aria-label="Colour mode">${['dark', 'light'].map(t => `<button data-theme-choice="${t}" aria-pressed="${Theme.get() === t}">${t === 'dark' ? 'Dark' : 'Light'} mode</button>`).join('')}</div>
+      <label class="tick"><input type="checkbox" data-gig-icons ${gigIcons() ? 'checked' : ''}><span><b>Show icons on gig lists</b><small>A people icon if a friend is on the gig, and a dollar icon if it has a ticket price.</small></span></label></section>
     <section><h2>Backup</h2><p class="note" id="backup-status">${b ? `Last backup: ${fmt(isoDay(new Date(b.at)))}${b.noPhotos ? ', without photos' : ''}.` : 'No backup yet.'} ${st.changed ? `${sinceBackup(st)} since ${!b ? 'the start' : st.onlyPhotos && b.noPhotos ? 'the last one with photos' : 'then'}.` : has ? 'Nothing has changed since.' : ''}</p>
       <button class="button primary" data-backup aria-describedby="size-full">Save a backup</button><p class="note" id="size-full">Everything, photos included: about ${fileSize(size.full)}.</p>
       <button class="button" data-backup-small aria-describedby="size-small">Save without photos</button><p class="note" id="size-small">Everything except the photos: about ${fileSize(size.small)}.</p>${files.canShareBackup() ? '<button class="button" data-backup-share>Share a backup</button>' : ''}
@@ -128,6 +129,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.files?.length) return filePicked(t);
+  if ('gigIcons' in t.dataset) setGigIcons(t.checked);
   if (t.dataset.calpart) { const [y, m] = ['y', 'm'].map(p => $(`[data-calpart=${p}]`).value); goMonth(`${y}-${m}`); }
   if (t.dataset.filter) { ui.filters[t.dataset.filter] = t.value; ui.limit = 100; redrawResults(); }
   files.importInput(t); lookupInput(t); listInput(e); pictureInput(t);

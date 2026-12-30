@@ -1,9 +1,9 @@
 ---
 id: REQ-008
 title: Icons on gig lists for friends and ticket price
-status: draft
+status: verified
 created: 2026-12-30
-approved:
+approved: 2026-12-30
 release:
 issue:
 ---
@@ -103,3 +103,5 @@ None.
 ## History
 
 - 2026-12-30: Drafted from Andy's request. A throwaway copy of the app was used to make a picture of it. No app code has changed.
+- 2026-12-30: Approved by Andy.
+- 2026-12-30: Built and verified. See the [test report](../test-reports/REQ-008.md). AC10 is for Andy to check on the phone.

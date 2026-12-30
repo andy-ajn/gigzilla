@@ -31,6 +31,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - Save without photos: a small, quick backup beside the full one. Settings shows how big each will be, and how much space photos use.
 - Six more columns in the exported spreadsheet: Gig rating, Band rating, Gig notes, Ticket price, Setlist and Setlist link. They can be edited and brought back.
 - Sort Bands and Friends by most gigs or A to Z. Each page remembers your choice.
+- Show icons on gig lists, a new setting under Appearance: a people icon for gigs with a friend on them, and a dollar icon for gigs with a ticket price. It is off until you turn it on.
 - Share a gig as a link. A friend sees it first, then adds it without typing it in, and only once. Ratings, notes, price, who came and typed setlists are left out unless you tick them.
 - Compare histories: load a file from a friend to see the gigs you were both at, the bands you have both seen, and the gigs only they went to.
 - A file for a friend now has the ticket price and everyone who came, with your name on every gig. A friend can add the gigs in it to their own diary. The ones they're listed on start ticked, and they can tick others. Gigs they already have only get what's missing.

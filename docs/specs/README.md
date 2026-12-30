@@ -17,4 +17,4 @@ this index on `main` can lag until the branch is merged; `/factory-status` check
 | [REQ-005](REQ-005-friends-area.md) | A Friends area beside Gigs, Venues and Bands | verified | |
 | [REQ-006](REQ-006-navigation.md) | A top menu, five tabs, and Settings instead of More | verified | |
 | [REQ-007](REQ-007-setlist-songs.md) | Exact setlist lookup, and songs you have heard | verified | |
-| [REQ-008](REQ-008-gig-list-icons.md) | Icons on gig lists for friends and ticket price | draft | |
+| [REQ-008](REQ-008-gig-list-icons.md) | Icons on gig lists for friends and ticket price | verified | |
