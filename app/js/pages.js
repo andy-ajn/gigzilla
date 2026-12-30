@@ -28,6 +28,17 @@ export const filtering = () => Object.values(ui.filters).some(Boolean);
 const more = left => left > 0 ? `<button class="more" data-more>Show more (${num(left)} left)</button>` : '';
 const KIND = { band: ['bandId', 'bands'], venue: ['venueId', 'venues'], city: ['cityId', 'cities'], festival: ['festivalId', 'festivals'] };
 
+// Whether gig lists show who came and ticket price icons. Off at first, and kept on this device.
+let icons = null; const iconsKey = `${PREFIX}-gig-icons`;
+export function gigIcons() {
+  if (icons == null) { try { icons = localStorage.getItem(iconsKey) === 'on'; } catch { icons = false; } }
+  return icons;
+}
+export function setGigIcons(on) { icons = on; try { localStorage.setItem(iconsKey, on ? 'on' : 'off'); } catch { /* lasts until the app closes */ } }
+// An empty space stands in for a missing icon, so the icons line up down the list. A price of 0 is a free gig, so it counts.
+const icon = (show, id, label) => show ? `<svg role="img" aria-label="${label}"><use href="#${id}"/></svg>` : '<i></i>';
+const gigMarks = r => icon(r.friendIds.length, 'i-friends', 'With friends') + icon(r.price != null, 'i-price', 'Ticket price added');
+
 export function gigList(rows, order = -1) {
   const gigs = [...V.group(rows, r => r.gigId)].map(([id, rs]) => ({ id, rs }))
     .sort((a, b) => order * (a.rs[0].date.localeCompare(b.rs[0].date) || V.placeOf(a.rs[0]).localeCompare(V.placeOf(b.rs[0]))));
@@ -37,7 +48,7 @@ export function gigList(rows, order = -1) {
     return {
       href: link('gig', id), title: f || (rs.length === 1 ? rs[0].band : lead),
       sub: [fmt(rs[0].date), f ? rs[0].city : rs[0].venue, rs.length < all.length && !(rs.length === 1 && rs[0].band === (f || lead)) ? rs.map(r => r.band).join(', ') : ''].filter(Boolean).join(' · '),
-      side: all.length > 1 ? plural(all.length, 'band') : null
+      side: all.length > 1 ? plural(all.length, 'band') : null, marks: gigIcons() ? gigMarks(all[0]) : ''
     };
   });
   return list(items) + more(gigs.length - ui.limit);

@@ -33,7 +33,7 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Share a gig as a link.** The gig is packed inside the link, so there is no server, and anyone who has the link can read it. Ratings, notes, price, who came and typed setlists are left out unless you tick them. On an iPhone, links open in Safari, so copy the link and paste it under Sharing in the installed app.
 - **Swap gigs with a friend.** Make a file under Sharing. It has your past gigs, with ticket prices, who came, and your name on each one. A friend can load it to see the gigs you were both at, then add the others to their own diary.
 - **Share a picture** of a gig or a year.
-- **Settings**, behind the cog, holds import and export, backups, dark and light mode, and recently deleted items.
+- **Settings**, behind the cog, holds import and export, backups, dark and light mode, icons on gig lists for friends and ticket prices (off until you turn them on), and recently deleted items.
 
 A **gig** is one outing, so each day of a festival counts. **Headline sets** counts bands marked as headliner, which is the number Gig Log calls "gigs".
 
