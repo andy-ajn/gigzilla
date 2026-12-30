@@ -215,7 +215,7 @@ function statsPage() {
     section('Friends', people.length ? bars(people.map(to('friend'))) : '', 'Gigs together') +
     section('Festivals', s.festivals.length ? bars(s.festivals.map(to('festival'))) : '', 'Days attended') +
     section('Biggest days', bars(s.biggest.map(to('gig'))), 'Bands seen') +
-    section('Ticket prices', costTable, 'Only gigs with a price are counted, and each band once a year. A festival ticket covers all its days.') +
+    section('Ticket prices', costTable, 'Only gigs with a price are counted. A band counts every time you see it.') +
     section('From support to headliner', s.risers.length ? list(s.risers.map(x => ({ href: link('band', x.id), title: x.name, sub: `Support ${fmt(x.from)} → headliner ${fmt(x.to)}` }))) : '', 'Seen supporting first, then headlining (festivals excluded for the support slot)') +
     section('Longest spans', s.spans.length ? list(s.spans.map(x => ({ href: link('band', x.id), title: x.name, sub: range(x), side: `${(x.n / 365.25).toFixed(1)} yrs` }))) : '', 'Time between first and latest sighting') +
     section('New bands per year', bars(s.newBands.map(to('year')))) +

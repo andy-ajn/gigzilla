@@ -58,11 +58,11 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
 ### Ticket price
 
 - One amount for each gig, in Australian dollars: what you paid for your own ticket. **[Andy]** It is entered on the add and edit gig screens. Zero means free, and blank means not recorded.
-- For a multi-day festival ticket, put the whole price on one day.
+- For a multi-day festival ticket, split the price across its days, and enter each day's share on that day. **[Andy, 30 December]**
 - Stats shows the total spent and the amount for each year, with how many gigs have a price. Past gigs only.
-- **[Andy, 30 December]** Each year also shows how many bands those tickets paid for, and the price per band: the year's spending divided by its bands. The details below are proposals.
-  - Only gigs with a price count. A band seen more than once in a year counts once, as it does elsewhere in Stats. A free gig adds its bands but no money.
-  - When a festival's price is on one day, the bands from its other days count too: days with no price, at the same festival in the same city, less than a week away.
+- **[Andy, 30 December]** Each year also shows how many bands those tickets paid for, and the price per band: the year's spending divided by its bands.
+  - A band counts every time it plays, even if you saw it twice that year. **[Andy]**
+  - Only gigs with a price count, so a festival day with no price is left out, bands and all. A free gig adds its bands but no money.
   - A filter chooses which gigs count, but each price is still shared between every band on the bill.
 
 ### Setlists
@@ -211,4 +211,4 @@ None are open. Andy answered all four on 26 December 2026:
 - 2026-12-26: Approved by Andy.
 - 2026-12-26: Built. Small choices made while building are in decision 0006.
 - 2026-12-26: Verified. See the [test report](../test-reports/REQ-003.md). AC24 to AC26 are for Andy to check on the phone.
-- 2026-12-30: Andy asked for the number of bands and the price per band for each year in Stats. Changed Ticket price and AC14.
+- 2026-12-30: Andy asked for the number of bands and the price per band for each year in Stats. A band counts every time it plays, and festival prices are entered per day, not all on one day. Changed Ticket price and AC14.
