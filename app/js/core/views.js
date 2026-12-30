@@ -74,9 +74,16 @@ export function averageRating(rows) {
 export const topRatedBands = rows => [...group(rows, r => r.bandId)].map(([id, rs]) => ({ id, name: rs[0].band, ...averageRating(rs) })).filter(b => b.n)
   .sort((a, b) => b.average - a.average || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 10);
 // What tickets cost, in cents: the total, and each year newest first. Free gigs have a price; blank ones don't.
-export function spending(rows) {
+// bands: how many bands played at those gigs. A band counts every time it plays. They are counted in all, not rows, because a filter
+// such as Headliners hides some of the bands but the price is for the whole gig. Each day of a festival is a gig with its own price.
+export function spending(rows, all = rows) {
   const priced = [...group(rows, r => r.gigId).values()].map(rs => rs[0]).filter(r => r.price != null), sum = l => l.reduce((n, r) => n + r.price, 0);
-  return { total: sum(priced), gigs: priced.length, years: [...group(priced, r => r.date.slice(0, 4))].map(([year, l]) => ({ year, total: sum(l), gigs: l.length })).sort((a, b) => b.year - a.year) };
+  const lineUps = group(all, r => r.gigId);
+  const years = [...group(priced, r => r.date.slice(0, 4))].map(([year, l]) => {
+    const total = sum(l), bands = l.reduce((n, g) => n + lineUps.get(g.gigId).length, 0);
+    return { year, total, gigs: l.length, bands, perBand: total / bands };
+  });
+  return { total: sum(priced), gigs: priced.length, years: years.sort((a, b) => b.year - a.year) };
 }
 // The gigs that get buttons at the top of Home. now is the phone's date and time.
 export const gigsNow = (state, now) => [...group(rowsOf(state).filter(r => onNow(r.date, now)), r => r.gigId)].map(([id, rs]) => ({ id, rows: rs })).reverse();

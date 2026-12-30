@@ -203,8 +203,8 @@ function statsPage() {
   const s = V.stats(rows), to = kind => i => ({ ...i, href: link(kind, i.id) }), range = x => `${fmt(x.from)} → ${fmt(x.to)}`;
   const people = V.friendCounts(app.state, rows).filter(f => f.n), byGenre = V.genreStats(app.state, rows);
   const genreTable = byGenre.some(g => g.id !== 'none') ? `<table class="compare numbers"><tr><th>Genre</th><th>Gigs</th><th>Bands</th><th>Sets</th></tr>${byGenre.map(g => `<tr><th><a href="${link('genre', g.id)}">${esc(g.name)}</a></th><td>${num(g.gigs)}</td><td>${num(g.bands)}</td><td>${num(g.sets)}</td></tr>`).join('')}</table>` : '';
-  const cost = V.spending(rows), bestBands = V.topRatedBands(rows);
-  const costTable = cost.gigs ? `<p><b>${fmtPrice(cost.total)}</b> spent across ${plural(cost.gigs, 'gig')} with a price</p><table class="compare numbers"><tr><th>Year</th><th>Spent</th><th>Gigs with a price</th></tr>${cost.years.map(y => `<tr><th><a href="${link('year', y.year)}">${y.year}</a></th><td>${fmtPrice(y.total)}</td><td>${num(y.gigs)}</td></tr>`).join('')}</table>` : '';
+  const cost = V.spending(rows, past()), bestBands = V.topRatedBands(rows);
+  const costTable = cost.gigs ? `<p><b>${fmtPrice(cost.total)}</b> spent across ${plural(cost.gigs, 'gig')} with a price</p><table class="compare numbers money"><tr><th>Year</th><th>Spent</th><th>Gigs</th><th>Bands</th><th>Per band</th></tr>${cost.years.map(y => `<tr><th><a href="${link('year', y.year)}">${y.year}</a></th><td>${fmtPrice(y.total)}</td><td>${num(y.gigs)}</td><td>${num(y.bands)}</td><td>${fmtPrice(y.perBand)}</td></tr>`).join('')}</table>` : '';
   const score = n => `★ ${fmtRating(n)}`;
   return `<h1>Stats</h1>${filterBar()}` +
     tiles([[`${s.once}%`, 'of bands seen only once'], [`${s.international}%`, 'of sets international'], [s.bandsPerShow, 'bands per show']]) +
@@ -215,7 +215,7 @@ function statsPage() {
     section('Friends', people.length ? bars(people.map(to('friend'))) : '', 'Gigs together') +
     section('Festivals', s.festivals.length ? bars(s.festivals.map(to('festival'))) : '', 'Days attended') +
     section('Biggest days', bars(s.biggest.map(to('gig'))), 'Bands seen') +
-    section('Ticket prices', costTable) +
+    section('Ticket prices', costTable, 'Only gigs with a price are counted. A band counts every time you see it.') +
     section('From support to headliner', s.risers.length ? list(s.risers.map(x => ({ href: link('band', x.id), title: x.name, sub: `Support ${fmt(x.from)} → headliner ${fmt(x.to)}` }))) : '', 'Seen supporting first, then headlining (festivals excluded for the support slot)') +
     section('Longest spans', s.spans.length ? list(s.spans.map(x => ({ href: link('band', x.id), title: x.name, sub: range(x), side: `${(x.n / 365.25).toFixed(1)} yrs` }))) : '', 'Time between first and latest sighting') +
     section('New bands per year', bars(s.newBands.map(to('year')))) +

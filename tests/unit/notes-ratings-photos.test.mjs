@@ -49,7 +49,7 @@ test('ratings: tapping, clearing, not before the day, and the averages', async (
   const { s, h } = await sampleC(), feb = gig(s, '2027-02-20', 'Velvet Harbour'); let t = edit(s, x => { M.tapRating(x, 'gigs', h, 4); M.tapRating(x, 'gigs', h, 4); }); assert.equal(t.gigs.get(h).rating, 3.5); t = edit(t, x => M.clearRating(x, 'gigs', h)); assert.equal('rating' in t.gigs.get(h), false);
   assert.throws(() => edit(s, x => M.tapRating(x, 'gigs', feb, 4)), M.Refused); assert.throws(() => edit(s, x => M.tapRating(x, 'sets', set(s, '2027-02-20', 'Velvet Harbour'), 4)), M.Refused); assert.equal(edit(s, x => M.tapRating(x, 'gigs', feb, 4), { today: '2027-02-20' }).gigs.get(feb).rating, 4);
   assert.deepEqual(V.topRatedBands(past(s)).map(b => [b.name, b.average, b.n]), [['Night Ferry', 4.5, 2], ['Velvet Harbour', 4.5, 2], ['Tin Comets', 3, 1]]);
-  assert.deepEqual(V.spending(past(s)), { total: 23990, gigs: 3, years: [{ year: '2020', total: 15000, gigs: 2 }, { year: '2019', total: 8990, gigs: 1 }] });
+  assert.deepEqual(V.spending(past(s)), { total: 23990, gigs: 3, years: [{ year: '2020', total: 15000, gigs: 2, bands: 4, perBand: 3750 }, { year: '2019', total: 8990, gigs: 1, bands: 2, perBand: 4495 }] });
 });
 test('notes: a quick note goes on the end, and survives an edit of the whole text', async () => {
   const { s, f } = await sampleC(), a = edit(s, t => M.addNote(t, f, ' Two encores\n')); assert.equal(M.notesNow(a, f), 'Rained all day\nTwo encores');
@@ -118,4 +118,16 @@ test('spreadsheet: rows from another file fill in new gigs and new bands only', 
 test('spreadsheet: an export made before these columns changes nothing', async () => {
   const old = (await readBackup(fs.readFileSync(here('./fixtures/req-006/backup.json'), 'utf8'))).state, sheets = await sheetsOf(fs.readFileSync(here('./fixtures/req-006/export.xlsx'))), id = gig(old, '2019-03-14', 'Velvet Harbour'), s = edit(old, t => { M.setValue(t, 'gigs', id, 'price', 8990); M.addNote(t, id, 'Mine'); M.tapRating(t, 'sets', set(old, '2019-03-14', 'Velvet Harbour'), 5); });
   const p = plan(s, sheets); assert.ok(p.hasCopy); assert.deepEqual(counts(p), [0, 0, 0, 0]); assert.deepEqual(M.rowsOf(importInto(s, sheets)), M.rowsOf(s));
+});
+test('price per band: repeats, festival days, free gigs, no price, and filters', () => {
+  const row = (date, gigId, price, bandId, o = {}) => ({ date, gigId, price, bandId, festivalId: '', cityId: 'm', headliner: false, ...o }), fest = { festivalId: 'f' };
+  const years = (rows, all) => V.spending(rows, all).years.map(y => [y.year, y.total, y.gigs, y.bands, y.perBand]);
+  // A band seen at two gigs counts twice. A gig with no price adds no bands. A free gig adds its bands and no money.
+  const club = [row('2024-03-01', 1, 6000, 'a'), row('2024-03-01', 1, 6000, 'b'), row('2024-05-01', 2, 3000, 'a'), row('2024-06-01', 3, null, 'c'), row('2024-07-01', 4, 0, 'd')];
+  assert.deepEqual(years(club), [['2024', 9000, 3, 4, 2250]]); assert.deepEqual(years(club.slice(3, 4)), []); assert.deepEqual(years(club.slice(4)), [['2024', 0, 1, 1, 0]]);
+  // Each festival day has its own price. A band on both days counts twice, and a day with no price is left out.
+  const days = [row('2024-12-30', 5, 10000, 'a', fest), row('2024-12-31', 6, 10000, 'a', fest), row('2024-12-31', 6, 10000, 'b', fest), row('2024-12-29', 7, null, 'c', fest)];
+  assert.deepEqual(years(days), [['2024', 20000, 2, 3, 20000 / 3]]);
+  // A filter chooses the gigs, but each price is still shared between every band on the bill.
+  const heads = [row('2023-03-01', 1, 6000, 'a', { headliner: true }), row('2023-03-01', 1, 6000, 'b')]; assert.deepEqual(years(heads.filter(r => r.headliner), heads), [['2023', 6000, 1, 2, 3000]]);
 });

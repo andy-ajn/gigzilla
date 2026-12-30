@@ -15,7 +15,8 @@ const withSetlist = async p => { await S.editGig(p, PICK.jan18); await setlist(p
 
 test('ac14_spendingByYear', async t => {
   const { p } = await K.phoneWithSampleC(t, { withPhotos: false }); await go(p, '#/stats'); const cost = S.section(p, 'Ticket prices'); assert.match(line(await cost.innerText()), /\$239\.90 spent across 3 gigs with a price/);
-  assert.deepEqual(await cost.locator('tr').evaluateAll(l => l.slice(1).map(r => [...r.cells].map(c => c.textContent))), [['2020', '$150.00', '2'], ['2019', '$89.90', '1']]);
+  assert.deepEqual(await cost.locator('tr').evaluateAll(l => l.slice(1).map(r => [...r.cells].map(c => c.textContent))), [['2020', '$150.00', '2', '4', '$37.50'], ['2019', '$89.90', '1', '2', '$44.95']]);
+  await p.setViewportSize({ width: 320, height: 700 }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 320));
 });
 test('ac14_whatCanBeTypedAsAPrice', async t => {
   const { p } = await K.phoneWithGig(t); for (const typed of ['$45', '45', '45.00']) { await C.setPrice(p, 'Glass Orchard', '1', '#/upcoming'); await C.setPrice(p, 'Glass Orchard', typed, '#/upcoming'); assert.match(await viewText(p), /Ticket price\s+\$45\.00/); assert.equal((await B.records(p)).gigs[0].price, 4500); }
