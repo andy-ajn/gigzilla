@@ -64,6 +64,12 @@ Ratings, notes and photos are added on the gig's own page, not in the edit form.
   - A band counts every time it plays, even if you saw it twice that year. **[Andy]**
   - Only gigs with a price count, so a festival day with no price is left out, bands and all. A free gig adds its bands but no money.
   - A filter chooses which gigs count, but each price is still shared between every band on the bill.
+- **[Andy, 31 December]** Under the years, Stats also shows the most expensive gig, the cheapest gig, the most expensive band on average, the most spent on one band, and the best-value gig for international bands.
+  - Each ticket is shared evenly between every band on the bill, as in the price per band. A band's average is its shares divided by the times it was seen at gigs with a price.
+  - Best value is the lowest ticket price for each international band, using the International tick on each band at the gig.
+  - A free gig can't be the cheapest or the best value. It does count in a band's average, as $0. Each day of a festival is its own gig.
+  - Ties show the latest gig, or the first band A to Z, and say how many others are the same.
+  - Filters apply as they do to the years.
 
 ### Setlists
 
@@ -133,7 +139,7 @@ It also has the gig note "Rained all day" and 3 photos on 18 January 2020, one o
 
 **Price and setlists**
 
-- **AC14** (auto): Given Sample C, then Stats shows $239.90 spent across 3 gigs with a price: $89.90 in 2019 and $150.00 in 2020. The upcoming gig isn't counted. The price per band is $44.95 in 2019, for 2 bands, and $37.50 in 2020, for 4. On the edit screen, "$45", "45" and "45.00" all save as $45.00. "-5" and "lots" are refused with a reason.
+- **AC14** (auto): Given Sample C, then Stats shows $239.90 spent across 3 gigs with a price: $89.90 in 2019 and $150.00 in 2020. The upcoming gig isn't counted. The price per band is $44.95 in 2019, for 2 bands, and $37.50 in 2020, for 4. The most expensive gig is $150.00 and the cheapest is $89.90, not the free one. On the edit screen, "$45", "45" and "45.00" all save as $45.00. "-5" and "lots" are refused with a reason.
 - **AC15** (auto): Given a gig with two bands, when I add a five-line setlist and a link to one of them, then both show under that band only, with the lines in order. A link starting `javascript:` is refused.
 
 **Backup and spreadsheet**
@@ -212,3 +218,4 @@ None are open. Andy answered all four on 26 December 2026:
 - 2026-12-26: Built. Small choices made while building are in decision 0006.
 - 2026-12-26: Verified. See the [test report](../test-reports/REQ-003.md). AC24 to AC26 are for Andy to check on the phone.
 - 2026-12-30: Andy asked for the number of bands and the price per band for each year in Stats. A band counts every time it plays, and festival prices are entered per day, not all on one day. Changed Ticket price and AC14.
+- 2026-12-31: Andy asked for five more price stats: most expensive and cheapest gig, most expensive band on average, most spent on one band, and best value for international bands. How a ticket is shared, and how free gigs and ties work, are Claude's choices. Changed Ticket price and AC14.

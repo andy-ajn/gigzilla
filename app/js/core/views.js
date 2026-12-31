@@ -85,6 +85,28 @@ export function spending(rows, all = rows) {
   });
   return { total: sum(priced), gigs: priced.length, years: years.sort((a, b) => b.year - a.year) };
 }
+// The gigs and bands that stand out on price. Each is null, or the winner with its amount in cents and how many others tie with it.
+// A ticket is shared evenly between every band on the bill, as in the price per band. A free gig can't be the cheapest or the best
+// value, but it does count in a band's average, as nothing. Ties go to the latest gig, or the first band A to Z.
+export function priceRecords(rows, all = rows) {
+  const lineUps = group(all, r => r.gigId);
+  const gigs = [...group(rows, r => r.gigId)].filter(([, rs]) => rs[0].price != null).map(([id, rs]) => {
+    const bill = lineUps.get(id), intl = bill.filter(r => r.intl).length;
+    return { id, rows: bill, date: rs[0].date, price: rs[0].price, share: rs[0].price / bill.length, intl, perIntl: intl ? rs[0].price / intl : 0 };
+  }).sort((a, b) => b.date.localeCompare(a.date));
+  const shares = new Map(gigs.map(g => [g.id, g.share]));
+  const bands = [...group(rows.filter(r => shares.has(r.gigId)), r => r.bandId)].map(([id, rs]) => {
+    const spent = rs.reduce((n, r) => n + shares.get(r.gigId), 0);
+    return { id, name: rs[0].band, gigs: gigCount(rs), spent, average: spent / rs.length };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  const pick = (items, field, best) => {
+    const found = items.map(i => ({ ...i, amount: Math.round(i[field]) })).filter(i => i.amount > 0);
+    if (!found.length) return null;
+    const amount = found.reduce((m, i) => best(m, i.amount), found[0].amount), tied = found.filter(i => i.amount === amount);
+    return { ...tied[0], ties: tied.length - 1 };
+  };
+  return { dearest: pick(gigs, 'price', Math.max), cheapest: pick(gigs, 'price', Math.min), dearestBand: pick(bands, 'average', Math.max), mostSpent: pick(bands, 'spent', Math.max), bestIntl: pick(gigs, 'perIntl', Math.min) };
+}
 // The gigs that get buttons at the top of Home. now is the phone's date and time.
 export const gigsNow = (state, now) => [...group(rowsOf(state).filter(r => onNow(r.date, now)), r => r.gigId)].map(([id, rs]) => ({ id, rows: rs })).reverse();
 
