@@ -26,7 +26,7 @@ All notable changes to this app are listed here, newest first. The format follow
 - Quick notes: on the day of a gig, and until noon the next day, Home has Add note and Add photo buttons for it. Each gig also has its own notes, over as many lines as you like.
 - Ratings from half a star to five stars, for a gig and for each band that played. Stats has your top rated bands, and a band's page shows its average.
 - Photos for each gig, from the camera or the gallery, marked as Concert, Poster or Ticket stub. The app keeps its own smaller copy, without the place it was taken. Tap one to see it full screen, zoom in, or save a copy.
-- Ticket prices in Australian dollars, with the total, the number of bands and the price per band for each year in Stats.
+- Ticket prices in Australian dollars, with the total, the number of bands and the price per band for each year in Stats. It also shows your most expensive and cheapest gigs, the band that costs most on average, the band you've spent the most on, and the best-value gig for international bands.
 - A setlist, or a link to one, for each band at a gig.
 - Save without photos: a small, quick backup beside the full one. Settings shows how big each will be, and how much space photos use.
 - Six more columns in the exported spreadsheet: Gig rating, Band rating, Gig notes, Ticket price, Setlist and Setlist link. They can be edited and brought back.

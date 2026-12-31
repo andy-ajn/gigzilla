@@ -205,6 +205,16 @@ function statsPage() {
   const genreTable = byGenre.some(g => g.id !== 'none') ? `<table class="compare numbers"><tr><th>Genre</th><th>Gigs</th><th>Bands</th><th>Sets</th></tr>${byGenre.map(g => `<tr><th><a href="${link('genre', g.id)}">${esc(g.name)}</a></th><td>${num(g.gigs)}</td><td>${num(g.bands)}</td><td>${num(g.sets)}</td></tr>`).join('')}</table>` : '';
   const cost = V.spending(rows, past()), bestBands = V.topRatedBands(rows);
   const costTable = cost.gigs ? `<p><b>${fmtPrice(cost.total)}</b> spent across ${plural(cost.gigs, 'gig')} with a price</p><table class="compare numbers money"><tr><th>Year</th><th>Spent</th><th>Gigs</th><th>Bands</th><th>Per band</th></tr>${cost.years.map(y => `<tr><th><a href="${link('year', y.year)}">${y.year}</a></th><td>${fmtPrice(y.total)}</td><td>${num(y.gigs)}</td><td>${num(y.bands)}</td><td>${fmtPrice(y.perBand)}</td></tr>`).join('')}</table>` : '';
+  const best = V.priceRecords(rows, past()), tied = x => x.ties ? `${plural(x.ties, 'other')} the same` : '';
+  const record = (kind, title, x, name, ...about) => x && { href: link(kind, x.id), title, sub: [name, ...about, tied(x)].filter(Boolean).join(' · '), side: fmtPrice(x.amount) };
+  const gigRecord = (title, x, ...about) => record('gig', title, x, x && (x.rows[0].festival || [(x.rows.find(r => r.headliner) || x.rows[0]).band, x.rows[0].venue].filter(Boolean).join(', ')), x && fmt(x.date), ...about);
+  const records = [
+    gigRecord('Most expensive gig', best.dearest), gigRecord('Cheapest gig', best.cheapest),
+    record('band', 'Most expensive band on average', best.dearestBand, best.dearestBand?.name, best.dearestBand && `${plural(best.dearestBand.gigs, 'gig')} with a price`),
+    record('band', 'Most spent on one band', best.mostSpent, best.mostSpent?.name, best.mostSpent && `${plural(best.mostSpent.gigs, 'gig')} with a price`),
+    gigRecord('Best value for international bands', best.bestIntl, best.bestIntl && `${fmtPrice(best.bestIntl.price)} for ${plural(best.bestIntl.intl, 'international band')}`)
+  ].filter(Boolean);
+  const recordList = records.length ? `${list(records)}<p class="note">Each ticket is shared evenly between all the bands that played. Best value is the lowest ticket price for each international band. Free gigs can't be the cheapest or the best value.</p>` : '';
   const score = n => `★ ${fmtRating(n)}`;
   return `<h1>Stats</h1>${filterBar()}` +
     tiles([[`${s.once}%`, 'of bands seen only once'], [`${s.international}%`, 'of sets international'], [s.bandsPerShow, 'bands per show']]) +
@@ -215,7 +225,7 @@ function statsPage() {
     section('Friends', people.length ? bars(people.map(to('friend'))) : '', 'Gigs together') +
     section('Festivals', s.festivals.length ? bars(s.festivals.map(to('festival'))) : '', 'Days attended') +
     section('Biggest days', bars(s.biggest.map(to('gig'))), 'Bands seen') +
-    section('Ticket prices', costTable, 'Only gigs with a price are counted. A band counts every time you see it.') +
+    section('Ticket prices', costTable && costTable + recordList, 'Only gigs with a price are counted. A band counts every time you see it.') +
     section('From support to headliner', s.risers.length ? list(s.risers.map(x => ({ href: link('band', x.id), title: x.name, sub: `Support ${fmt(x.from)} → headliner ${fmt(x.to)}` }))) : '', 'Seen supporting first, then headlining (festivals excluded for the support slot)') +
     section('Longest spans', s.spans.length ? list(s.spans.map(x => ({ href: link('band', x.id), title: x.name, sub: range(x), side: `${(x.n / 365.25).toFixed(1)} yrs` }))) : '', 'Time between first and latest sighting') +
     section('New bands per year', bars(s.newBands.map(to('year')))) +

@@ -24,7 +24,7 @@ Gigzilla is an installable web app for Android and iPhone. Your records stay on 
 - **Jot a note at the gig** in two taps from Home, on the day and until noon the next day.
 - **Rate** the gig and each band, up to five stars with halves.
 - **Keep photos, posters and ticket stubs** with a gig. The app keeps its own copy, at most 2,048 pixels on the longest side. The original in your gallery isn't touched. A photo taken from inside the app may not be saved in the gallery, so use the camera app for shots that matter.
-- **Record ticket prices and setlists.** Stats adds up what you spent each year, and what that comes to for each band you saw. **Find setlist** opens setlist.fm at the right night. Copy the songs there, then tap **Add setlist** and **Paste**, and the app tidies them up.
+- **Record ticket prices and setlists.** Stats adds up what you spent each year, and what that comes to for each band you saw. It also picks out your dearest, cheapest and best-value gigs, and the bands you've spent the most on. **Find setlist** opens setlist.fm at the right night. Copy the songs there, then tap **Add setlist** and **Paste**, and the app tidies them up.
 - **Search for a song** to see every time you've heard it, and who played it.
 - **Back up and restore.** Save a backup and copy it off the phone, such as to OneDrive or Google Drive. It includes your photos, unless you choose Save without photos. Clearing the site's data in your browser deletes everything in the app, photos too.
 - **Say who came.** Keep a list of friends, add one to many past gigs at once, and see which bands you've seen together. Friends has its own tab at the bottom.

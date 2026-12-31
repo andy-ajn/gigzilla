@@ -131,3 +131,19 @@ test('price per band: repeats, festival days, free gigs, no price, and filters',
   // A filter chooses the gigs, but each price is still shared between every band on the bill.
   const heads = [row('2023-03-01', 1, 6000, 'a', { headliner: true }), row('2023-03-01', 1, 6000, 'b')]; assert.deepEqual(years(heads.filter(r => r.headliner), heads), [['2023', 6000, 1, 2, 3000]]);
 });
+test('price records: dearest, cheapest, bands, best value, free gigs, ties and filters', () => {
+  const row = (date, gigId, price, band, o = {}) => ({ date, gigId, price, bandId: band, band, intl: false, ...o }), intl = { intl: true };
+  const show = (rows, all) => Object.values(V.priceRecords(rows, all)).map(x => x && [x.id, x.amount, x.ties]);
+  const rows = [
+    row('2023-01-01', 1, 10000, 'Ash', intl), row('2023-01-01', 1, 10000, 'Birch'),
+    row('2023-02-01', 2, 12000, 'Cedar', intl), row('2023-02-01', 2, 12000, 'Dogwood', intl), row('2023-02-01', 2, 12000, 'Elm', intl),
+    row('2023-03-01', 3, 4000, 'Ash', intl), row('2023-04-01', 4, 0, 'Fir', intl), row('2023-05-01', 5, null, 'Gum', intl)
+  ];
+  // Ash: half of $100, then all of $40. The free gig and the one with no price are never the cheapest or best value. $120 for 3 ties with $40 for 1.
+  assert.deepEqual(show(rows), [[2, 12000, 0], [3, 4000, 0], ['Birch', 5000, 0], ['Ash', 9000, 0], [3, 4000, 1]]);
+  // A free gig counts in a band's average, as nothing.
+  assert.equal(V.priceRecords([...rows, row('2023-06-01', 6, 0, 'Birch')]).dearestBand.id, 'Ash');
+  // A filter hides bands, but the ticket is still shared between the whole bill.
+  assert.deepEqual(show(rows.filter(r => !r.intl), rows), [[1, 10000, 0], [1, 10000, 0], ['Birch', 5000, 0], ['Birch', 5000, 0], [1, 10000, 0]]);
+  assert.deepEqual(show(rows.slice(6)), [null, null, null, null, null]);
+});
